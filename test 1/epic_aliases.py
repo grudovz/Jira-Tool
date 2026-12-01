@@ -1,6 +1,6 @@
 """
 Alias lookup for the `epic:` field line in pasted issue text (`feature:` is
-also accepted, since story_parser.py treats it as an alias for the same field).
+also accepted as an alias for `epic:`).
 
 Typing exact epic keys (e.g. LPDA-2149) is error-prone via dictation, so
 the user can dictate a short, memorable epic name instead (e.g. "mail

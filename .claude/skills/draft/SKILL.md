@@ -31,5 +31,5 @@ Any formatting applied to the text (bold section headings, bullet lists, etc.) m
 7. Tell the user the file is ready to open/dictate over. Pushing its contents into a JIRA issue's description is a separate, explicit step this skill doesn't do automatically — say so, so they know to ask for that when ready (e.g. "update the issue description with item.md").
 
 ## Notes
-- Do not touch `jira_client.py`, `story_parser.py`, or `coord_finder.py` — this skill doesn't call any of them.
+- Do not touch `jira_client.py` — this skill doesn't call it.
 - `test 1/drafts/` is gitignored — scratch only.

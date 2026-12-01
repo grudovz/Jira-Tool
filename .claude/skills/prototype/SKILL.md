@@ -9,7 +9,7 @@ argument-hint: '[story key or short description of the UI to prototype]'
 ## When to Use
 - The user wants a visual mockup of a UI change/feature described in (or planned for) a JIRA story, and there's no dedicated design resource / no existing design file covers it
 - Phrases like "mock this up", "build a prototype", "what would this look like", or `/prototype`
-- Not for the Streamlit UI (`app.py`) — that tool is on hold per [CLAUDE.md](../../../CLAUDE.md); this skill is exclusively for prototyping the **trsc-client** (Bistro Connect) product UI
+- Exclusively for prototyping the **trsc-client** (Bistro Connect) product UI
 
 ## Ground rule
 Never invent styling. Every color, font, class, icon, and piece of copy in the prototype should trace back to something real: the actual `trsc-client` source, the story's own text, or an existing design file (XD) — or it must be visibly flagged as a guess/placeholder. This mirrors the "don't invent, signal absence" rule already used by `/draft` and `/analyse`.
@@ -40,7 +40,7 @@ Never invent styling. Every color, font, class, icon, and piece of copy in the p
    - If the story's description has a **Design** section (per [Story Writing Conventions](../../../CLAUDE.md#story-writing-conventions)), mention that the attached prototype filename should be referenced there too, so a developer knows which attachment to open.
 
 ## Notes
-- Do not touch `jira_client.py`, `story_parser.py`, `bug_parser.py`, or `coord_finder.py` — only call the existing `attach_file` function, and only when explicitly asked to attach.
+- Do not touch `jira_client.py` — only call the existing `attach_file` function, and only when explicitly asked to attach.
 - `test 1/drafts/` (including `mockups/`) is gitignored — these are scratch/reference artifacts, not committed deliverables.
 - These prototypes are point-in-time snapshots of `trsc-client`'s source at build time — they do **not** auto-update if the real codebase changes later. Before reusing an existing prototype file as the base for a new story, re-check that the classes/components it cites still exist; don't assume it's still accurate just because it was accurate when built.
 - Token efficiency matters here: grep for the specific markup needed instead of reading whole multi-hundred-line source files, use `Edit` instead of rewriting the whole HTML file on each revision, and take targeted screenshots (only the changed region) once the base layout is settled rather than a full-page screenshot every iteration.

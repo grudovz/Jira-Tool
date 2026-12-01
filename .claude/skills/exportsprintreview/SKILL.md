@@ -72,7 +72,7 @@ Two-week sprint cadence, anchored at **2026-10-12 (Mon)** — the first test win
 ## Notes
 - Always save the CSV in `test 1/drafts/sprint review exports/` (full path `C:\Users\zgrudov\OneDrive - Amadeus Workplace\Desktop\projects\jira-tool\test 1\drafts\sprint review exports`), never loose in `drafts/` — Cowork picks files up from that folder automatically.
 - Read-only against JIRA — only ever calls `search_issues`; never updates, comments on, or transitions any issue. Writing the local CSV file is the only side effect.
-- Do not touch `jira_client.py`, `story_parser.py`, or `coord_finder.py` — only call the existing `search_issues` function. `jira_markup.py` is used read-only via `to_markdown`.
+- Do not touch `jira_client.py` — only call the existing `search_issues` function. `jira_markup.py` is used read-only via `to_markdown`.
 - Output CSV is plain UTF-8, no BOM, written with Python's stdlib `csv` module (there's no reusable CSV-writing helper in this repo — every prior export, including this one, is inline Python matching `/releasenotes`'s and `/fetchbacklog`'s house style).
 - Epic is read from `customfield_10006` (the classic "Epic Link" field — a plain epic key string like `LPDA-1777`, or empty if the issue isn't linked to an epic). Same field `create_issue` writes to in `jira_client.py`, and the same mechanism `epic_aliases.py` resolves dictated aliases into.
 - The `end + 1 day` adjustment to the JQL `before` clause and the `00:00` on the `after` clause are deliberate; `/releasenotes` uses the same pair since 2026-11-19. Don't revert either to a bare date.

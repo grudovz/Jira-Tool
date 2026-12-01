@@ -1,4 +1,3 @@
 jira
 python-dotenv
-streamlit
 pytest

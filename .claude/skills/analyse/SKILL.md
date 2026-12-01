@@ -8,6 +8,7 @@ argument-hint: '[pasted requirements/story text or issue-key]'
 
 ## When to Use
 - The user pastes a draft story, or business/technical requirements, and asks for analysis/review/feedback — or types `/analyse`
+- A ready draft story the user pastes is analysed even when they don't ask (see the ready-draft rule in [CLAUDE.md](../../../CLAUDE.md#story-writing-conventions)); the revised draft is then shown in chat only
 - Goal: produce grounded, structured feedback in chat, so the user can iterate with follow-up messages before anything is finalized — not a one-shot report, and not a file
 - In practice this is invoked as a subroutine at least as often as it's invoked directly — by `/draft` (step 3), and implicitly during ad-hoc collaborative story drafting (raw input → Background/AC in chat, per the flag-assumptions convention). Apply the same procedure and Completeness lens either way.
 

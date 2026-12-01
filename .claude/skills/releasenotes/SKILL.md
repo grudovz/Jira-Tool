@@ -125,7 +125,7 @@ ALP IL components: ALP IL - Administration, ALP IL - Operation, ALP IL - Reserva
 12. **Report the closing actions**: the release now marked released, and the new release with its name, start date (as shown in JIRA) and blank release date.
 
 ## Notes
-- Read step (`search_issues`) is read-only. The write steps are: `fixVersions` on the matched issues via `update_issue`/`jira.issue` (step 7), marking the release as released (step 10) and creating the next release (step 11) — do not touch `jira_client.py`, `story_parser.py`, or `coord_finder.py`, only call their existing functions.
-- No auto-apply mode — this always pauses for confirmation before writing, since it's a bulk change to shared JIRA state run on a recurring cadence. If that changes later, add an explicit toggle (mirroring `/create`'s `AUTO_CREATE`) rather than silently skipping confirmation.
+- Read step (`search_issues`) is read-only. The write steps are: `fixVersions` on the matched issues via `update_issue`/`jira.issue` (step 7), marking the release as released (step 10) and creating the next release (step 11) — do not touch `jira_client.py`, only call its existing functions.
+- No auto-apply mode — this always pauses for confirmation before writing, since it's a bulk change to shared JIRA state run on a recurring cadence. If that changes later, add an explicit toggle rather than silently skipping confirmation.
 - Companion to `/search` (read-only lookup) — this skill is the bulk-write counterpart, scoped specifically to the recurring release-notes fixVersion tagging workflow rather than general-purpose bulk edits.
 - If the output is too large to read straight from the terminal, dump it to `test 1/temp/` (gitignored scratch), never the project root or `drafts/`.

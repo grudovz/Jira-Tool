@@ -57,5 +57,5 @@ argument-hint: '<PI, e.g. 27.1> <epic keys in priority order> [ENV overrides]'
 ## Notes
 - The only JIRA writes are `create_issue` and `create_issue_link` inside `objectives_helper.py create`; `plan` is read-only. Do not touch `jira_client.py`.
 - The iteration rule only holds at planning time: stories that slip or carry over show up in later sprints, so re-running `plan` mid-PI gives later iterations than the labels. Labels keep the original plan and are not moved.
-- No auto-create mode: objectives are shared, visible PI commitments, so this always pauses for approval. If that changes later, add an explicit toggle (like `/create`'s `AUTO_CREATE`).
+- No auto-create mode: objectives are shared, visible PI commitments, so this always pauses for approval. If that changes later, add an explicit toggle.
 - The post-demo update (Reviewing → Done / Partially Done, Actual Business Value, System Demos Confluence page) is a separate skill.

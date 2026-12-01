@@ -52,5 +52,5 @@ argument-hint: '[keyword] [assignee] [status] [sprint]'
 
 ## Notes
 - Read-only — only ever calls `search_issues` (and `search_users` for assignee resolution); never updates, comments on, or transitions any issue.
-- Do not touch `jira_client.py`, `story_parser.py`, `coord_finder.py`, or `epic_aliases.py` — only read their existing functions/data.
+- Do not touch `jira_client.py` or `epic_aliases.py` — only read their existing functions/data.
 - Companion to `/fetch` (full detail for one known key) — the intended flow is `/search` to find candidates, then `/fetch` on specific keys of interest.

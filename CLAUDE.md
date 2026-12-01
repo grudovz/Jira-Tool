@@ -4,11 +4,11 @@
 An internal tool for creating, updating, commenting on, and analysing JIRA issues. Used by a single developer/BA with Dragon NaturallySpeaking voice input.
 
 ## Primary workflow (current)
-Day-to-day work happens directly in VS Code chat (Claude or Copilot), which calls `jira_client.py` (and `story_parser.py` when parsing pasted text) via terminal one-liners or small temp scripts — no UI required. Reusable steps are packaged as agent skills:
+Day-to-day work happens directly in VS Code chat (Claude or Copilot), which calls `jira_client.py` via terminal one-liners or small temp scripts — no UI required. Reusable steps are packaged as agent skills:
 - `/comment` — [.claude/skills/comment/SKILL.md](.claude/skills/comment/SKILL.md) — add a comment to a JIRA issue
 - `/analyse` — [.claude/skills/analyse/SKILL.md](.claude/skills/analyse/SKILL.md) — analyse a draft story or business/technical requirements pasted into the session, grounded in the actual client/server code and UI screenshots; output stays in chat for iterative back-and-forth
 - `/draft` — [.claude/skills/draft/SKILL.md](.claude/skills/draft/SKILL.md) — write the current best version of a story (latest analysis, latest input, or explicit instructions) to the scratch file `test 1/drafts/item.md` (dictation-friendly, since it's a real editor document); does not touch JIRA
-- `/create` — [.claude/skills/create/SKILL.md](.claude/skills/create/SKILL.md) — create a JIRA issue via `jira_client.py` from the story agreed in chat (the normal path, once the user says go), or from pasted text in the fixed layout parsed by `story_parser.py` (rare; creates straight after parsing while the `AUTO_CREATE` flag in the skill is on); epic and component are always passed explicitly. The paste layout and the bug description format are documented in the skill
+- `/create` — [.claude/skills/create/SKILL.md](.claude/skills/create/SKILL.md) — create a JIRA issue via `jira_client.py` from the story agreed in chat or in a reviewed draft file, once the user says go; a ready draft the user pastes is first analysed with `/analyse` and revised in chat (see Story Writing Conventions); epic and component are always passed explicitly; the bug description format and current app version are documented in the skill
 - `/fetch` — [.claude/skills/fetch/SKILL.md](.claude/skills/fetch/SKILL.md) — fetch and display a single JIRA issue's details by key (status shown as its internal mapped status only)
 - `/search` — [.claude/skills/search/SKILL.md](.claude/skills/search/SKILL.md) — search issues by keyword/assignee/status/sprint and display a compact list (Key, Summary, Component, Status, Assignee); use `/fetch` on a specific key from the results for full detail
 - `/fetchstaging` — [.claude/skills/fetchstaging/SKILL.md](.claude/skills/fetchstaging/SKILL.md) — fetch every issue on staging in the current sprint and display each in full `/fetch`-style detail (description, comments, attachments); excludes ALP IL components by default, same as `/releasenotes`
@@ -22,8 +22,6 @@ Day-to-day work happens directly in VS Code chat (Claude or Copilot), which call
 - `/prototype` — [.claude/skills/prototype/SKILL.md](.claude/skills/prototype/SKILL.md) — build a static HTML/CSS UI prototype for a story, grounded in the real `trsc-client` component source (classes/tokens/icons) rather than invented styling; saved to `test 1/drafts/mockups/`; attaching the raw `.html` to a JIRA issue is a separate, explicit step
 
 For code-grounded analysis, open [jira-story-tool.code-workspace](jira-story-tool.code-workspace) (multi-root: this folder + `trsc-client` + `trsc-gateway`) instead of just this folder.
-
-The Streamlit UI (`app.py`) is **on hold**. Do not propose changes, fixes, or improvements to it, and do not factor it into suggestions for other files, unless the user explicitly asks for UI work. It is left as-is and is not a target for future iteration.
 
 ## Attachment handling
 Applies whenever a message that posts a JIRA comment or updates an issue's description/fields — via `/comment`, or an ad-hoc "add a comment"/"update this issue" request typed directly in chat — includes one or more pasted images.
@@ -44,14 +42,10 @@ Applies to `/fetch` and `/fetchbacklog` (not `/fetchstaging` — deliberately ex
 ```
 test 1/
   jira_client.py      — JIRA API wrapper, do not refactor without asking.
-  story_parser.py     — Rule-based text parser. No LLM dependency. Pure functions only.
-  bug_parser.py       — Rule-based parser/formatter for bug report descriptions. No LLM dependency. Pure functions only.
-  epic_aliases.py     — EPIC_ALIASES dict + resolve_epic_alias; dict is the editable exception, function is off-limits.
-  create_helper.py    — Thin wrapper chaining /create's paste-path steps (epic alias, parse, bug format) into one prepare_issue() call.
+  epic_aliases.py     — EPIC_ALIASES dict + resolve_epic_alias; dict is the editable exception, function is off-limits. Used by /create and /search.
   attachment_helper.py — Thin wrapper downloading an issue's attachments to attachment_cache/ for /fetch and /fetchbacklog.
   objectives_helper.py — Plans/creates TRS PI Objectives in LPDA for /createobjectives; lists and closes them, with System Demos page lines, for /systemdemo.
   jira_markup.py      — Converts JIRA wiki markup to Markdown for display.
-  app.py              — Streamlit UI. On hold, do not modify/suggest changes unless explicitly asked — see Primary workflow above.
   drafts/             — Gitignored scratch folder for the /draft skill; item.md holds the current draft for review/dictation.
     mockups/          — Gitignored scratch folder for the /prototype skill; static HTML/CSS UI prototypes grounded in trsc-client's real source.
     ac-verify/        — Gitignored evidence screenshots from the /tester skill, one subfolder per issue key.
@@ -62,26 +56,20 @@ test 1/
   analysis-context/   — Gitignored screenshots (current + reference) supplied as context for the /analyse skill.
   attachment_cache/  — Gitignored cache of downloaded JIRA attachments, keyed by issue; populated by attachment_helper.py for /fetch and /fetchbacklog.
   tests/
-    test_parser.py      — Unit tests for story_parser.py
-    test_bug_parser.py  — Unit tests for bug_parser.py
-    test_create_helper.py — Unit tests for create_helper.py
     test_objectives_helper.py — Unit tests for objectives_helper.py (JIRA mocked)
   main.py             — Legacy CLI entry point. Kept for reference.
   requirements.txt    — Pinned dependencies.
 ```
 
 ## Architecture rules
-- `app.py` must never call the JIRA API directly — always via `jira_client.py`
 - One copy only: skills live in `.claude/skills/<name>/SKILL.md` and these instructions in this `CLAUDE.md`. Claude Code and Copilot (VS Code and CLI) both read both, so don't recreate `.github/skills/` or `.github/copilot-instructions.md`.
 - The `tester` subagent exists as two user-level files outside this repo that must stay functionally in sync: `~/.claude/agents/tester.md` (Claude Code) and `~/.copilot/agents/tester.agent.md` (Copilot). Whenever either is edited (procedure, rules, report format, Playwright server args), apply the same change to the other in the same turn. Only the frontmatter (`memory`/`disallowedTools`/`model` vs `tools`/`mcp-servers` format) and shell syntax (bash vs PowerShell) may differ. Memory is shared: both use `~/.claude/agent-memory/tester/` (Claude via its built-in `memory: user`, Copilot by explicitly reading/writing the same folder), so notes learned by one agent benefit the other.
-- `story_parser.py` must remain free of network calls and external dependencies
-- `bug_parser.py` must remain free of network calls and external dependencies
 
 ## Related projects
 `../ui-macros/` (sibling folder, not part of this workspace root) is a separate Windows desktop-automation project — unrelated codebase and purpose. It used to keep a mouse-coordinate probe (`coord_finder.py`) here during early exploration; that file and the `pyautogui`/`keyboard`/`pygetwindow`/`opencv-python`/`Pillow` dependencies it needed have moved there. Don't factor that project's concerns into this one.
 
 ## Story Writing Conventions
-Team conventions for what a well-formed story should contain, beyond what `story_parser.py`/JIRA structurally require. Both `/analyse` (checks input against these) and `/draft` (applies them when assembling content) reference this same list — it's the single source of truth for both skills; add new conventions here rather than duplicating them into either skill file.
+Team conventions for what a well-formed story should contain, beyond what JIRA structurally requires. Both `/analyse` (checks input against these) and `/draft` (applies them when assembling content) reference this same list — it's the single source of truth for both skills; add new conventions here rather than duplicating them into either skill file.
 
 ### Description structure
 The description is generally split into these sections, in this order. **Background, Design, and Technical Details are optional; Acceptance Criteria is expected:**
@@ -135,6 +123,7 @@ Notes:
 - When the user mentions a new convention, add it here as a bullet in the relevant subsection.
 - `/analyse` flags gaps against this list in its feedback — except missing optional sections (Background, Technical Details), which are never flagged since they're optional by design. `/draft` applies this list when assembling content but never invents details to satisfy it — a gap that can't be filled from the actual source should surface as feedback, not fabricated text.
 - Ad-hoc collaborative drafting (not through `/analyse`/`/draft`) applies the same list before presenting a draft, surfacing real gaps as open questions rather than fabricating an answer — same rule as `/draft`.
+- **A ready draft story pasted by the user** (as opposed to high-level requirements for me to draft from) is always analysed with `/analyse` first, without being asked, and the revised draft is shown in chat only — never written to `item.md` or another file — before the usual explicit go and `/create`. The user gives the fields as plain lines (`issue:`, `epic:`/`feature:`, `component:`, `points:`) before the description; read them directly. If the user says to create it as is, skip the analysis. Drafting from high-level requirements (in chat, or in a separate file when asked) works as before.
 - **Folding a gap directly into content vs. flagging it as a question**: fold it in only when the fix is mechanical/non-judgment — applying an already-established convention or an existing fallback pattern used elsewhere in the codebase/stories. Anything that actually requires a decision (exact wording, event granularity, scope) must stay an explicit open question instead, even if a plausible-looking default exists. Stay conservative here — a silently-folded assumption that turns out wrong is worse than an extra question, so bias toward flagging over guessing.
 
 ## Team members
@@ -164,23 +153,21 @@ Notes:
   - `update_issue`'s `**fields` catch-all would technically accept a `status=` kwarg, but it would fail — JIRA doesn't support status changes via the field-update endpoint, only via workflow transitions. Never pass `status` to `update_issue`; use `transition_issue` instead.
 
 ## Dragon NaturallySpeaking compatibility
-Applies to the chat+skills workflow (draft files, comments) and only to `app.py` if UI work is explicitly requested:
+Applies to the chat+skills workflow (draft files, comments), and to any UI work if explicitly requested:
 - All text inputs must be standard HTML inputs or textareas (Streamlit default — do not use custom JS widgets)
 - Button labels must be short, unique, and pronounceable (e.g. "Parse", "Create", "Update")
 - Avoid sliders, drag interactions, or non-standard controls
 
 ## Testing conventions
 - Use `pytest`
-- Unit test `story_parser.py` exhaustively — it is pure Python with no mocks needed
 - Mock `jira_client.jira` using `unittest.mock.patch` for any test touching JIRA logic
 - Do not write tests that hit the real JIRA API
 - Suggest updates to the existing tests, or to write new tests whenever any updates to the code would require that.
 
 ## Planned iterations
-1. **Done** — Basic Streamlit UI: paste text, parse fields, create/update issues in JIRA
+1. **Done, since removed** — Basic Streamlit UI: paste text, parse fields, create/update issues in JIRA
 2. **Done** — Chat + skills workflow (`/comment`, `/draft`) now the primary way of working; superseded the need to actively develop the UI further for now
 3. **Done** — AI analysis of story quality now happens via the `/analyse` skill (the chat agent itself), grounded in real code and screenshots; the old in-app `ai_client.py` integration (Azure OpenAI/Ollama) was removed as redundant — see Architecture rules
-4. **On hold, not a target for suggestions** — `app.py` itself: leave as-is unless the user explicitly requests UI work
 4. **Later** — Code repository context for analysis (file tree + relevant file injection)
 5. **Done** — search/filter existing issues (`/search`) and recurring bulk fixVersion tagging for release notes (`/releasenotes`)
 6. **Later** — Delete issue, other bulk operations beyond fixVersion tagging
