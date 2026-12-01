@@ -8,7 +8,7 @@ Day-to-day work happens directly in VS Code chat (Claude or Copilot), which call
 - `/comment` — [.claude/skills/comment/SKILL.md](.claude/skills/comment/SKILL.md) — add a comment to a JIRA issue
 - `/analyse` — [.claude/skills/analyse/SKILL.md](.claude/skills/analyse/SKILL.md) — analyse a draft story or business/technical requirements pasted into the session, grounded in the actual client/server code and UI screenshots; output stays in chat for iterative back-and-forth
 - `/draft` — [.claude/skills/draft/SKILL.md](.claude/skills/draft/SKILL.md) — write the current best version of a story (latest analysis, latest input, or explicit instructions) to the scratch file `test 1/drafts/item.md` (dictation-friendly, since it's a real editor document); does not touch JIRA
-- `/create` — [.claude/skills/create/SKILL.md](.claude/skills/create/SKILL.md) — parse pasted issue text via `story_parser.py` and create a new JIRA issue via `jira_client.py`; asks for confirmation after parsing until the `AUTO_CREATE` flag in that file is flipped on
+- `/create` — [.claude/skills/create/SKILL.md](.claude/skills/create/SKILL.md) — create a JIRA issue via `jira_client.py` from the story agreed in chat (the normal path, once the user says go), or from pasted text in the fixed layout parsed by `story_parser.py` (rare; creates straight after parsing while the `AUTO_CREATE` flag in the skill is on); epic and component are always passed explicitly. The paste layout and the bug description format are documented in the skill
 - `/fetch` — [.claude/skills/fetch/SKILL.md](.claude/skills/fetch/SKILL.md) — fetch and display a single JIRA issue's details by key (status shown as its internal mapped status only)
 - `/search` — [.claude/skills/search/SKILL.md](.claude/skills/search/SKILL.md) — search issues by keyword/assignee/status/sprint and display a compact list (Key, Summary, Component, Status, Assignee); use `/fetch` on a specific key from the results for full detail
 - `/fetchstaging` — [.claude/skills/fetchstaging/SKILL.md](.claude/skills/fetchstaging/SKILL.md) — fetch every issue on staging in the current sprint and display each in full `/fetch`-style detail (description, comments, attachments); excludes ALP IL components by default, same as `/releasenotes`
@@ -46,10 +46,8 @@ test 1/
   jira_client.py      — JIRA API wrapper, do not refactor without asking.
   story_parser.py     — Rule-based text parser. No LLM dependency. Pure functions only.
   bug_parser.py       — Rule-based parser/formatter for bug report descriptions. No LLM dependency. Pure functions only.
-  capitalization.py   — Rule-based paragraph capitalization. No LLM dependency. Pure functions only.
-  heading_formatting.py — Bolds known description section headings per paragraph. No LLM dependency. Pure functions only.
   epic_aliases.py     — EPIC_ALIASES dict + resolve_epic_alias; dict is the editable exception, function is off-limits.
-  create_helper.py    — Thin wrapper chaining /create's parse steps into one prepare_issue() call.
+  create_helper.py    — Thin wrapper chaining /create's paste-path steps (epic alias, parse, bug format) into one prepare_issue() call.
   attachment_helper.py — Thin wrapper downloading an issue's attachments to attachment_cache/ for /fetch and /fetchbacklog.
   objectives_helper.py — Plans/creates TRS PI Objectives in LPDA for /createobjectives; lists and closes them, with System Demos page lines, for /systemdemo.
   jira_markup.py      — Converts JIRA wiki markup to Markdown for display.
@@ -66,6 +64,7 @@ test 1/
   tests/
     test_parser.py      — Unit tests for story_parser.py
     test_bug_parser.py  — Unit tests for bug_parser.py
+    test_create_helper.py — Unit tests for create_helper.py
     test_objectives_helper.py — Unit tests for objectives_helper.py (JIRA mocked)
   main.py             — Legacy CLI entry point. Kept for reference.
   requirements.txt    — Pinned dependencies.
@@ -81,24 +80,6 @@ test 1/
 ## Related projects
 `../ui-macros/` (sibling folder, not part of this workspace root) is a separate Windows desktop-automation project — unrelated codebase and purpose. It used to keep a mouse-coordinate probe (`coord_finder.py`) here during early exploration; that file and the `pyautogui`/`keyboard`/`pygetwindow`/`opencv-python`/`Pillow` dependencies it needed have moved there. Don't factor that project's concerns into this one.
 
-## Story parsing rules (`story_parser.py`)
-`parse_issue(raw_text)` is a pure regex parser (no LLM, no network) for pasted issue text in a fixed, dictation-friendly layout:
-```
-<summary>
-issue: <value>       (optional)
-epic: <value>        (optional, "feature:" also accepted as an alias)
-component: <value>   (optional)
-points: <value>      (optional)
-<description — everything else>
-```
-Rules:
-1. **Line 1 is always the summary** — whatever's on the first non-empty line, no matter its content. Blank → `summary` is `None`.
-2. **Field lines must come immediately after the summary**, each its own line as `label: value` (case-insensitive, flexible spacing — `Issue:`, `issue :`, `ISSUE:` all match). Recognized labels: `issue`, `epic`/`feature`, `component`, `points`/`point` (short, voice-dictation-friendly forms — the parsed dict keys are still `issue_type`/`epic_link`/`story_points` internally, only the input label text changed). `feature` is scoped to the field-line position only (start of line, immediately followed by `:`) — it does not affect the word "feature" appearing elsewhere in the summary/description.
-3. **Blank lines between the summary and field lines are skipped** and don't end the field block.
-4. **The first line that isn't a recognized field line ends the field block** — everything from there to the end of the text becomes `description`, verbatim. A field-like line appearing later, inside the description, is not parsed as a field — it's just description text.
-5. **Points** extracts the first run of digits found in that line's value (e.g. `points: ~3 or so` → `3`); no digits found → stays `None`.
-6. **Anything not found is `None`** — the parser never invents or defaults a value. Defaulting (issue type → "Story", epic link → `DEFAULT_EPIC_LINK`, component → `DEFAULT_COMPONENT`) is `jira_client.create_issue`'s job, and only kicks in when the field is *omitted* from the call — not when it's an empty string. This is why `/create` explicitly omits any `None` field rather than passing it through.
-
 ## Story Writing Conventions
 Team conventions for what a well-formed story should contain, beyond what `story_parser.py`/JIRA structurally require. Both `/analyse` (checks input against these) and `/draft` (applies them when assembling content) reference this same list — it's the single source of truth for both skills; add new conventions here rather than duplicating them into either skill file.
 
@@ -111,7 +92,7 @@ The description is generally split into these sections, in this order. **Backgro
 
 Leave an additional blank line between each section — not just between a heading and its content, but between one section's content and the next section's heading.
 
-Section headings (`Background`, `Technical Details`, `Acceptance Criteria`, and the Acceptance Criteria sub-headings below) are written wrapped in JIRA's bold wiki markup — single asterisks, e.g. `*Background*` — not plain text, so they render bold in JIRA without a separate formatting step later. Applies wherever this content is assembled: `/draft`'s scratch file and any description text headed to `/create`/`update_issue`.
+Section headings (`Background`, `Technical Details`, `Acceptance Criteria`, and the Acceptance Criteria sub-headings below) are written wrapped in JIRA's bold wiki markup — single asterisks, e.g. `*Background*` — not plain text, so they render bold in JIRA without a separate formatting step later. Applies wherever this content is assembled: `/draft`'s scratch file and any description text headed to `/create`/`update_issue`. Nothing adds them automatically, so write them wrapped yourself — including when converting a draft the user posted in plain text or Markdown.
 
 Code/ASCII-diagram blocks are the opposite case: use plain markdown triple-backtick fences (` ``` `) in any reviewable draft `.md` file (e.g. `/draft`'s scratch file, or ad-hoc story drafts under `test 1/drafts/`), not JIRA's `{code}...{code}` wiki markup — `{code}` doesn't render in a plain `.md` viewer. Convert to `{code}` only at the point the text is actually pasted into `/create` or a JIRA description field.
 
@@ -130,32 +111,6 @@ The application has four notification types: **success**, **info**, **warning**,
 
 ### Guide tour conventions
 When a story adds a guided-tour step for a new feature/addition, add it both as a new standalone sub-guide (so it's shown to every agent, including those who already completed the existing tour) and as a step within the existing relevant guided tour (for agents going through it for the first time) — both following the same "shown once" behaviour as the rest of these tours. This is the pattern used for the YouTube feature and for Bosys integration: Onboarding wizard updates for Angebot page.
-
-### Bug Report Description Format (`bug_parser.py`)
-`/create` uses this whenever the parsed `issue_type` is `Bug`. The raw description (everything `story_parser.parse_issue` returns as `description`) is expected in this dictation-friendly shape:
-```
-Steps
-<step 1>
-<step 2>
-...
-<blank line>
-<expected result — everything after the blank line>
-```
-`bug_parser.parse_bug_description` transforms that into the final JIRA-formatted description:
-```
-Tested in version: 1.8.8
-
-*Steps*
-
-1) <step 1>
-2) <step 2>
-
-*Expected result:*
-
-<expected result>
-```
-- `1.8.8` comes from `DEFAULT_APP_VERSION` in `bug_parser.py` — the single source of truth for the current application version. Update it there when the user gives a new one; don't hardcode the version anywhere else.
-- If the raw description doesn't match the expected `Steps`/blank-line/expected-result shape, `parse_bug_description` returns `None` and `/create` leaves the description untouched, flagging this to the user rather than guessing.
 
 ### Completeness lens (used by `/analyse`, and by any ad-hoc/collaborative story drafting)
 Apply this whenever drafting or analysing a story or requirements — not just when `/analyse` is explicitly invoked. When collaboratively drafting a story from raw input (see the flag-assumptions convention), run the draft through this list before presenting it, and fold any genuine gap found in alongside the other open questions/assumptions already being flagged — don't silently finalize a draft that has an unaddressed gap here.

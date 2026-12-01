@@ -1,46 +1,87 @@
 ---
 name: create
-description: 'Parse pasted issue text and create a new JIRA issue from it, via story_parser.py and jira_client.py. Use when the user pastes issue text and asks to create a story/issue, or types /create. By default, parses first and shows the result in chat for confirmation before creating anything in JIRA.'
-argument-hint: '[pasted issue text]'
+description: 'Create a new JIRA issue (story, bug, task) via jira_client.py. Default: from the story agreed in chat or in a reviewed draft file, once the user says go. Also accepts pasted text in the fixed summary / epic: / component: layout, parsed with story_parser.py. Use when the user asks to create, raise or log an issue, says go on a drafted story, or types /create.'
+argument-hint: '[optional: pasted issue text in the fixed layout]'
 ---
 
-# Create a JIRA Issue from Pasted Text
-
-## Mode
-`AUTO_CREATE: true` — proceeds straight to creating the issue after parsing, no confirmation required. Flip back to `false` if the user wants confirmation again.
+# Create a JIRA Issue
 
 ## When to Use
-- The user pastes issue text and asks to create a story/issue, or types `/create`
-- Text follows the fixed layout `story_parser.parse_issue` expects: first line = summary, optional `issue:` / `epic:` / `component:` / `points:` lines directly after it, then the description (see [story_parser.py](../../../test%201/story_parser.py) docstring)
-- If `issue: Bug`, the description itself is further expected to follow the `Steps` / step-lines / blank line / expected-result layout (see [bug_parser.py](../../../test%201/bug_parser.py) docstring) — this skill reformats it automatically in step 2
+- The user asks to create/raise/log a story, bug or task — usually right after we drafted it together in chat (or in a draft file under `test 1/drafts/`) and they say "go". This is the normal path: **create from the conversation**.
+- The user pastes text in the fixed dictation layout (see "Paste path" at the end) and asks to create it. Rare.
 
-## Procedure
-1. **Resolve the raw text**: everything the user pasted/wrote after `/create` (or in the message that triggered this skill). If nothing was pasted, ask for the text to parse.
-2. **Parse and prepare the fields** by running the raw text through `prepare_issue` in [create_helper.py](../../../test%201/create_helper.py) — it chains the same existing functions this skill always used (`resolve_epic_alias`, `parse_issue`, `capitalize_paragraphs`, `bold_headings`, and, for bugs, `parse_bug_description`) into one call and returns the fields as JSON, plus a `bug_format_applied` flag (`true` = reformatted, `false` = didn't match the expected shape and was left as parsed, `null` = not a bug). `bold_headings` (in [heading_formatting.py](../../../test%201/heading_formatting.py)) wraps a recognised section heading (Background, Design, Technical Details, Acceptance Criteria/AC) in JIRA bold markup when it starts its own paragraph, per the Description structure convention in CLAUDE.md. Do not modify `create_helper.py`'s logic beyond what's needed to keep it a thin wrapper — it must keep calling the existing functions unchanged, not reimplement their behavior.
+## Mode
+- **From the conversation:** create only after the user has explicitly said go or asked for it — never auto-create from a half-agreed draft. The user's go is the confirmation: state the fields and create in the same turn, pausing only if the epic or component is unclear.
+- **Paste path:** `AUTO_CREATE: true` — proceeds straight to creating after parsing, no confirmation. Flip to `false` to require confirmation again.
+
+## Procedure — from the conversation
+1. **Assemble the fields** from the agreed draft. Nothing is reformatted for you, so the text must already be final. If the user posted the draft themselves (plain text or Markdown), converting it is your job — they shouldn't have to ask — and say in one line what you changed, since the stored text will differ from what they posted:
+   - `summary`.
+   - `description` in JIRA wiki markup: section headings and Acceptance Criteria sub-headings as `*Background*`, `*Functional Requirements*`, bullets as `* item` (not `-`), code and ASCII diagrams as `{code}...{code}` (convert markdown fences if the draft came from a `.md` file), inline monospace as `{{x}}`, links as `[label|url]`; sentences capitalised.
+   - `issue_type` — Story unless the user says otherwise. Bugs use the format in "Bug description format" below.
+   - `epic_link` — a key like `LPDA-3396` is used as is; a dictated name is looked up in `EPIC_ALIASES` in [epic_aliases.py](../../../test%201/epic_aliases.py) (`resolve_epic_alias("epic: <name>")`).
+   - `component`, and optional `story_points`.
+2. **State the fields in chat** — summary, type, epic (with key), component, points — then create. Always pass `epic_link` and `component` explicitly: when omitted, `create_issue` falls back to `DEFAULT_EPIC_LINK` and `DEFAULT_COMPONENT` in [jira_client.py](../../../test%201/jira_client.py), which are Bistro Connect's (currently `LPDA-3397` / `Service center`). That is right for a Bistro story and silently wrong for anything else, so if the user hasn't named them and the story isn't clearly Bistro Connect, ask first.
+3. **Create the issue** with the existing `create_issue` in [jira_client.py](../../../test%201/jira_client.py) — do not modify that file. Write a small temp script with the Write tool (descriptions are multi-line and quote-heavy; `test 1/temp/` is gitignored scratch) and run it from `test 1`:
+   ```python
+   import sys
+   sys.path.insert(0, ".")
+   from jira_client import create_issue, issue_url
+
+   i = create_issue(summary="...", description="...", issue_type="Story", epic_link="LPDA-3396", component="ALP IL - Operation")
+   print(i.key, issue_url(i.key))
+   ```
+   Several stories from one draft file: create them in the same script and report every key, then add each key to its heading in the file (e.g. `## Story 1 — TRSC-1234`) so the file stays linked to JIRA.
+4. **Confirm back** with the key and link printed by the script (`issue_url`, never typed by hand).
+
+## Bug description format
+A Bug's description uses this shape on both paths:
+```
+Tested in version: <DEFAULT_APP_VERSION>
+
+*Steps*
+
+1) <step 1>
+2) <step 2>
+
+*Expected result:*
+
+<expected result>
+```
+- The version is `DEFAULT_APP_VERSION` in [bug_parser.py](../../../test%201/bug_parser.py) — the single source of truth for the current application version. Update it there when the user gives a new one; never hardcode it anywhere else.
+- `parse_bug_description` builds this shape from the dictated layout: a `Steps` header line, one step per line, a blank line, then the expected result. From the conversation you can write the final shape by hand or run that raw layout through it. It returns `None` when the text doesn't match — leave the description as written and say so rather than guessing.
+
+## Paste path (rare)
+Text in the fixed, dictation-friendly layout:
+```
+<summary>
+issue: <value>       (optional)
+epic: <value>        (optional, "feature:" also accepted)
+component: <value>   (optional)
+points: <value>      (optional, "point:" also accepted)
+<description — everything else>
+```
+How `parse_issue` reads it (full detail in the [story_parser.py](../../../test%201/story_parser.py) docstring and `tests/test_parser.py`):
+- Line 1 is always the summary — blank means `None`.
+- Field lines come immediately after the summary (blank lines between are skipped), each `label: value`, case-insensitive. The first line that isn't a field line starts the description, which runs verbatim to the end; field-like lines later on are plain description text.
+- `points` takes the first run of digits (`~3 or so` → 3).
+- Anything not found is `None`. The parser never invents values; `create_issue` defaults apply only when a field is *omitted* from the call, so omit `None` fields instead of passing them (an empty string is not an omission).
+
+Procedure:
+1. **Resolve the raw text** — everything pasted with the request. If nothing was pasted, ask.
+2. **Parse it** with `prepare_issue` in [create_helper.py](../../../test%201/create_helper.py) — epic alias → parse → (Bug only) bug format. It returns the fields as JSON plus `bug_format_applied` (`true` = reformatted, `false` = didn't match the shape and was left as parsed, `null` = not a bug). Write the raw text to a temp file first so quotes can't break it:
    ```powershell
    cd "test 1"
    .\.venv\Scripts\python.exe create_helper.py "<path to a temp file containing the raw text>"
    ```
-   Write the raw text to a temp file under `$env:TEMP` first if it contains triple-quotes or other characters that break shell quoting (usually the safer default).
-   **Known caveat** (from `capitalize_paragraphs`, unchanged by this wrapper): if a paragraph is a JSON/code block with no lead-in prose line (e.g. it starts directly with `packageOffer {`), that first identifier gets capitalized too. If this happens, surface it rather than silently re-lowercasing it.
-3. **Show the parsed result in chat** exactly as returned — Summary, Issue Type, Epic Link, Component, Story Points, Description (post-reformat, if `bug_format_applied` is `true`) — before doing anything else. Call out any field that came back `None` and which default will apply if left unset (issue type → "Story", epic link → `DEFAULT_EPIC_LINK`, component → `DEFAULT_COMPONENT` — see [jira_client.py](../../../test%201/jira_client.py)). If `summary` is `None`, stop and ask for text with a usable first line — JIRA requires a summary and there is no default for it. If `bug_format_applied` is `false`, mention that too so the user knows the description wasn't reformatted.
-4. **Confirm or create, depending on Mode**:
-   - `AUTO_CREATE: false` (default): stop here and ask the user whether to create this issue as parsed, or fix something first. Do not call `create_issue` until they explicitly confirm.
-   - `AUTO_CREATE: true`: proceed straight to creating it, still having shown the parsed fields in step 3 for visibility.
-5. **Create the issue** via the existing `create_issue` function in [jira_client.py](../../../test%201/jira_client.py) — do not modify that file. Omit any field that parsed as `None` so `create_issue`'s own defaults apply (per `story_parser.py`'s docstring — it has no knowledge of those defaults):
-   ```powershell
-   cd "test 1"
-   .\.venv\Scripts\python.exe -c "from jira_client import create_issue, issue_url; i = create_issue(summary='<...>', description='<...>', issue_type='<...>', epic_link='<...>', component='<...>', story_points=<...>); print(i.key, issue_url(i.key))"
-   ```
-   For anything multi-line or quote-heavy (usually the description), write a small temp script under `$env:TEMP` instead of inlining.
-6. **Confirm back** to the user with the created issue key and a link — `issue_url(<KEY>)` from [jira_client.py](../../../test%201/jira_client.py), printed by the create script (step 5), not typed by hand.
+   The text comes back **exactly as pasted**: nothing is capitalised or bolded automatically. Dictation doesn't capitalise, so when you show the result, capitalise the first letter of the summary and of ordinary prose paragraphs, and wrap bare section headings (Background, Design, Technical Details, Acceptance Criteria/AC) in `*...*` per the Description structure convention in [CLAUDE.md](../../../CLAUDE.md#story-writing-conventions). Leave markup and identifiers exactly as written, and say what you changed.
+3. **Show the parsed result in chat** — Summary, Issue Type, Epic Link, Component, Story Points, Description. Call out any field that came back `None` and the default that will apply (type → Story, epic → `DEFAULT_EPIC_LINK`, component → `DEFAULT_COMPONENT`). If `summary` is `None`, stop and ask — JIRA requires one and there is no default. If `bug_format_applied` is `false`, say the description wasn't reformatted.
+4. **Create per Mode**, as in step 3 of the conversation procedure, omitting any field that parsed as `None`.
 
 ## Notes
-- Never invent or silently correct parsed field values — if something looks wrong, surface it in step 3 and let the user decide, don't fix it silently.
+- Never invent or silently correct field values — surface anything that looks wrong and let the user decide.
 - **Exception**: don't flag the description's first line repeating the summary verbatim. The user does this deliberately for simple stories — it's a known convention, not a duplication artifact.
-- Do not touch `jira_client.py`, `story_parser.py`, `bug_parser.py`, or `coord_finder.py` — only call their existing functions.
-- `create_helper.py` is a thin wrapper around those same functions — it exists only to bundle the parse→capitalize→bug-format chain into one call. It's fine to touch, but keep it a wrapper: it must not reimplement or alter the behavior of `parse_issue`, `capitalize_paragraphs`, or `parse_bug_description`.
-- `epic_aliases.py` is the exception: its `resolve_epic_alias` function is off-limits like the others, but the `EPIC_ALIASES` dict is meant to be edited directly for new epic name→key pairs.
-- `capitalization.py` has no editable data (no dict) — it's off-limits like `story_parser.py`, only call `capitalize_paragraphs`.
-- `bug_parser.py`'s `DEFAULT_APP_VERSION` constant is the exception to its own off-limits rule — update it directly when the user gives a new current application version.
-- This skill is the create-side counterpart to `/draft` (updates an existing issue's description) and `/comment` (adds a comment) — together they cover the JIRA write paths.
+- Do not touch `jira_client.py`, `story_parser.py`, or `bug_parser.py` — only call their existing functions. The one exception in `bug_parser.py` is the `DEFAULT_APP_VERSION` constant, which is meant to be updated directly.
+- `epic_aliases.py`: `resolve_epic_alias` is off-limits like the others, but the `EPIC_ALIASES` dict is meant to be edited directly for new epic name → key pairs.
+- `create_helper.py` is a thin wrapper around those functions: it's fine to touch, but keep it a wrapper — it must not reimplement or alter their behaviour.
+- Updating an existing issue's description (e.g. pushing a draft file) is done ad hoc with `update_issue`; `/comment` adds comments.
