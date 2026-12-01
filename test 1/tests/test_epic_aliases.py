@@ -49,3 +49,8 @@ def test_no_epic_line_returns_text_unchanged():
 
 def test_empty_input_returns_empty():
     assert resolve_epic_alias("") == ""
+
+
+def test_default_epic_aliases_used_by_create_resolve_to_epic_keys():
+    for alias in ("bug fixing", "general maintenance", "bistro enhancements"):
+        assert resolve_epic_alias(f"epic: {alias}").startswith("epic: LPDA-")

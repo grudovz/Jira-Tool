@@ -22,6 +22,9 @@ EPIC_ALIASES = {
     "ALP IL": "LPDA-1777",
     "Bistro infrastructure": "LPDA-3391",
     "bistro enhancements": "LPDA-3397",
+    # Per-PI pseudo-features (_Bug Fixing 27.1, _Teams Topics 27.1): refresh both keys when the PI changes.
+    "bug fixing": "LPDA-3430",
+    "general maintenance": "LPDA-3429",
 }
 
 _LOOKUP = {name.strip().casefold(): key for name, key in EPIC_ALIASES.items()}

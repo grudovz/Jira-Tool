@@ -8,7 +8,7 @@ Day-to-day work happens directly in VS Code chat (Claude or Copilot), which call
 - `/comment` — [.claude/skills/comment/SKILL.md](.claude/skills/comment/SKILL.md) — add a comment to a JIRA issue
 - `/analyse` — [.claude/skills/analyse/SKILL.md](.claude/skills/analyse/SKILL.md) — analyse a draft story or business/technical requirements pasted into the session, grounded in the actual client/server code and UI screenshots; output stays in chat for iterative back-and-forth
 - `/draft` — [.claude/skills/draft/SKILL.md](.claude/skills/draft/SKILL.md) — write the current best version of a story (latest analysis, latest input, or explicit instructions) to the scratch file `test 1/drafts/item.md` (dictation-friendly, since it's a real editor document); does not touch JIRA
-- `/create` — [.claude/skills/create/SKILL.md](.claude/skills/create/SKILL.md) — create a JIRA issue via `jira_client.py` from the story agreed in chat or in a reviewed draft file, once the user says go; a ready draft the user pastes is first analysed with `/analyse` and revised in chat (see Story Writing Conventions); epic and component are always passed explicitly; the bug description format and current app version are documented in the skill
+- `/create` — [.claude/skills/create/SKILL.md](.claude/skills/create/SKILL.md) — create a JIRA issue via `jira_client.py` from the story agreed in chat or in a reviewed draft file, once the user says go; a ready draft the user pastes is first analysed with `/analyse` and revised in chat (see Story Writing Conventions); epic and component are always passed explicitly (default epics when none is named: bugs → `bug fixing`, general maintenance → `general maintenance`, Bistro Connect feature work → `bistro enhancements`); the bug description format and current app version are documented in the skill
 - `/fetch` — [.claude/skills/fetch/SKILL.md](.claude/skills/fetch/SKILL.md) — fetch and display a single JIRA issue's details by key (status shown as its internal mapped status only)
 - `/search` — [.claude/skills/search/SKILL.md](.claude/skills/search/SKILL.md) — search issues by keyword/assignee/status/sprint and display a compact list (Key, Summary, Component, Status, Assignee); use `/fetch` on a specific key from the results for full detail
 - `/fetchstaging` — [.claude/skills/fetchstaging/SKILL.md](.claude/skills/fetchstaging/SKILL.md) — fetch every issue on staging in the current sprint and display each in full `/fetch`-style detail (description, comments, attachments); excludes ALP IL components by default, same as `/releasenotes`
@@ -42,7 +42,7 @@ Applies to `/fetch` and `/fetchbacklog` (not `/fetchstaging` — deliberately ex
 ```
 test 1/
   jira_client.py      — JIRA API wrapper, do not refactor without asking.
-  epic_aliases.py     — EPIC_ALIASES dict + resolve_epic_alias; dict is the editable exception, function is off-limits. Used by /create and /search.
+  epic_aliases.py     — EPIC_ALIASES dict + resolve_epic_alias; dict is the editable exception, function is off-limits. Used by /create and /search. `bug fixing` / `general maintenance` are per-PI pseudo-features: refresh their keys when the PI changes.
   attachment_helper.py — Thin wrapper downloading an issue's attachments to attachment_cache/ for /fetch and /fetchbacklog.
   objectives_helper.py — Plans/creates TRS PI Objectives in LPDA for /createobjectives; lists and closes them, with System Demos page lines, for /systemdemo.
   jira_markup.py      — Converts JIRA wiki markup to Markdown for display.

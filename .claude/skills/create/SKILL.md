@@ -27,14 +27,23 @@ points: <number>                   (optional; "point:" also works)
 ```
 If a line is unclear, ask rather than guess.
 
+## Default epics
+When the user doesn't name an epic, choose it from the kind of work (the names are `EPIC_ALIASES` entries in [epic_aliases.py](../../../test%201/epic_aliases.py)):
+- **Bugs** (issue type Bug) → `bug fixing`.
+- **General maintenance** → `general maintenance`.
+- **Bistro Connect feature work** → `bistro enhancements` (also the `create_issue` fallback).
+- Anything else → ask.
+
+`bug fixing` and `general maintenance` are per-PI pseudo-features (e.g. `_Bug Fixing 27.1`), so their keys change every PI: when the user gives the new keys, update just those two entries in `EPIC_ALIASES`. State the epic and its key in the read-back so the user can correct it.
+
 ## Procedure
 1. **Assemble the fields** from the agreed draft. Nothing is reformatted for you, so the text must already be final. If the user posted the draft themselves (plain text or Markdown), converting it is your job — they shouldn't have to ask — and say in one line what you changed, since the stored text will differ from what they posted:
    - `summary`.
    - `description` in JIRA wiki markup: section headings and Acceptance Criteria sub-headings as `*Background*`, `*Functional Requirements*`, bullets as `* item` (not `-`), code and ASCII diagrams as `{code}...{code}` (convert markdown fences if the draft came from a `.md` file), inline monospace as `{{x}}`, links as `[label|url]`; sentences capitalised.
    - `issue_type` — Story unless the user says otherwise. Bugs use the format in "Bug description format" below.
-   - `epic_link` — a key like `LPDA-3396` is used as is; a name is looked up in `EPIC_ALIASES` in [epic_aliases.py](../../../test%201/epic_aliases.py) (`resolve_epic_alias("epic: <name>")` does it; the user's "feature" means epic).
+   - `epic_link` — a key like `LPDA-3396` is used as is; a name is looked up in `EPIC_ALIASES` in [epic_aliases.py](../../../test%201/epic_aliases.py) (`resolve_epic_alias("epic: <name>")` does it; the user's "feature" means epic). If the user doesn't name one, use "Default epics" above.
    - `component`, and optional `story_points`.
-2. **State the fields in chat** — summary, type, epic (with key), component, points — then create. Always pass `epic_link` and `component` explicitly: when omitted, `create_issue` falls back to `DEFAULT_EPIC_LINK` and `DEFAULT_COMPONENT` in [jira_client.py](../../../test%201/jira_client.py), which are Bistro Connect's (currently `LPDA-3397` / `Service center`). That is right for a Bistro story and silently wrong for anything else, so if the user hasn't named them and the story isn't clearly Bistro Connect, ask first.
+2. **State the fields in chat** — summary, type, epic (with key), component, points — then create. Always pass `epic_link` and `component` explicitly: when omitted, `create_issue` falls back to `DEFAULT_EPIC_LINK` and `DEFAULT_COMPONENT` in [jira_client.py](../../../test%201/jira_client.py), which are Bistro Connect's (currently `LPDA-3397` / `Service center`). That is right for a Bistro Connect story and silently wrong for anything else. When the user hasn't named an epic, choose it by "Default epics" above; when they haven't named a component and the story isn't clearly Bistro Connect, ask first.
 3. **Create the issue** with the existing `create_issue` in [jira_client.py](../../../test%201/jira_client.py) — do not modify that file. Write a small temp script with the Write tool (descriptions are multi-line and quote-heavy; `test 1/temp/` is gitignored scratch) and run it from `test 1`:
    ```python
    import sys
