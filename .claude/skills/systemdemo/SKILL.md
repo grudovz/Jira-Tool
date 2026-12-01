@@ -11,9 +11,16 @@ Two runs per system demo:
 - **after** — with the status and ABV the user gives per objective: set **Actual Business Value**, move it **Reviewing → Done / Partially Done**, and fill the ABV on its page line. All other transitions are done by the user, manually
 
 ## Inputs
-- **PI** — e.g. `26.4`; objectives are found by fixVersion `LPDA - PI#<PI>`, component `TRS`, status Reviewing
-- **System Demos page** — the user gives the link once per PI (e.g. `https://<site>.atlassian.net/wiki/spaces/<SPACE>/pages/<id>/PI+26.4+-+System+Demos`). Reuse it from the conversation if already given; otherwise ask. Don't search for it
+- **PI** — defaults to the current reference below unless the user specifies another PI; objectives are found by fixVersion `LPDA - PI#<PI>`, component `TRS`, status Reviewing
+- **System Demos page** — use the current reference below for its PI unless the user supplies a replacement. For a different PI, reuse a link already given in the conversation; otherwise ask. Don't search for it. When the user supplies the next PI's page, update the current reference in `test 1/.env` so future runs reuse it without asking again
 - **after only** — per objective: `Done` or `Partially Done`, and the ABV. If the user says Done without an ABV, use the PBV; for Partially Done, ask for the ABV if it's missing
+
+## Current reference
+Kept in the gitignored `test 1/.env`, not in this file: the repo is public, and the page link names the company's Atlassian site, space and page ID.
+- `SYSTEM_DEMOS_PI` — the current PI, e.g. `26.4`
+- `SYSTEM_DEMOS_PAGE_URL` — that PI's System Demos page
+
+Read both from `test 1/.env` (`dotenv_values('.env')` from `python-dotenv`, run in `test 1`). Keep using them until the user supplies a replacement for the next PI, then update both values in `.env`.
 
 ## Page structure (read as HTML)
 - A JIRA table macro at the top lists every team's Reviewing objectives; it updates itself, never touch it

@@ -237,4 +237,6 @@ JIRA_USER=
 JIRA_API_TOKEN=
 CONFLUENCE_JIRA_SERVER=      # Jira Legacy macro server name, for /systemdemo page lines
 CONFLUENCE_JIRA_SERVER_ID=   # Jira Legacy macro server id, for /systemdemo page lines
+SYSTEM_DEMOS_PI=             # current PI for /systemdemo, e.g. 26.4
+SYSTEM_DEMOS_PAGE_URL=       # that PI's System Demos Confluence page; kept here because the repo is public
 ```
