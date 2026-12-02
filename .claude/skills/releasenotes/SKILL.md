@@ -14,13 +14,9 @@ argument-hint: '[fix version / release] [since <date> | <date> to <date>] [ALP I
   3. **Product scope** — default, or `ALP IL` (see below)
 
 ## Product scope
-This project currently has one defined component group that identifies a separate product with its own release notes run:
-```
-ALP IL components: ALP IL - Administration, ALP IL - Operation, ALP IL - Reservation
-```
-- **Default scope** (no product named in the request): exclude these three components — `component not in (...)`.
-- **`ALP IL` named explicitly** in the request (e.g. "release notes for ALP IL"): scope to only these three — `component in (...)`.
-- If a second product group is ever introduced, add it as its own named block here (mirroring this one) rather than generalizing prematurely — don't restructure this into a generic map until there's a second real case.
+ALP IL is a separate product with its own release notes run. Its components are `PRODUCTS["ALP IL"]` in [products.py](../../../test%201/products.py) (see [Products](../../../CLAUDE.md#products)); build the clause with `component_clause`, never by retyping the names:
+- **Default scope** (no product named in the request): exclude ALP IL — `component_clause("ALP IL", exclude=True)`.
+- **`ALP IL` named explicitly** in the request (e.g. "release notes for ALP IL"): scope to ALP IL only — `component_clause("ALP IL")`.
 
 ## Procedure
 1. **Resolve the fix version and read its dates.** Required — if not given, ask for it. Verify it exists in TRSC's version list before using it (a typo here would otherwise silently fail per-issue later), and read its dates and released flag in the same call:
@@ -43,12 +39,13 @@ ALP IL components: ALP IL - Administration, ALP IL - Operation, ALP IL - Reserva
    - Since-date only → JQL clause: `status changed to "Done" after "<since> 00:00"`
    - Explicit range → JQL clause: `status changed to "Done" after "<start> 00:00" AND status changed to "Done" before "<end + 1 day>"`
    - **Both boundaries are day-inclusive, and a bare date does not do that.** In this JIRA, `after "2026-11-09"` excludes the whole of 11-09 and `before "2026-11-09"` also excludes it (verified 2026-11-19: an issue moved to Done on 11-09 at 14:24 was missed by `after "2026-11-09"`, found by `after "2026-11-09 00:00"`). So always write the start as `"<start> 00:00"` and the end as the following day's bare date, otherwise issues moved to Done on the first or last day are silently dropped.
-3. **Resolve product scope** per the block above, producing either `component not in (...)` (default) or `component in (...)` (ALP IL named).
+3. **Resolve product scope** per the block above, producing the `component_clause(...)` for the default or the ALP IL scope.
 4. **Build and run the JQL** via the existing `search_issues` function in [jira_client.py](../../../test%201/jira_client.py) — do not modify that file. Note the fix version being applied is **not** part of this search query — it's what gets written in step 6, not a filter:
    ```powershell
    .\.venv\Scripts\python.exe -c "
    from jira_client import search_issues
-   jql = 'project = TRSC AND status changed to \"Done\" after \"<since> 00:00\" AND component not in (\"ALP IL - Administration\", \"ALP IL - Operation\", \"ALP IL - Reservation\")'
+   from products import component_clause
+   jql = 'project = TRSC AND status changed to \"Done\" after \"<since> 00:00\" AND ' + component_clause('ALP IL', exclude=True)
    issues = search_issues(jql, max_results=200)
    for i in issues:
        comps = ', '.join(c.name for c in i.fields.components) if i.fields.components else 'none'

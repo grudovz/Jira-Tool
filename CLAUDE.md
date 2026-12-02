@@ -3,6 +3,11 @@
 ## Project purpose
 An internal tool for creating, updating, commenting on, and analysing JIRA issues. Used by a single developer/BA with Dragon NaturallySpeaking voice input.
 
+## Products
+The team works on two products, both in the TRSC JIRA project, told apart by component. The components are listed once, in `PRODUCTS` in [products.py](test%201/products.py); use it (`product_of(issue)`, `components_for(name)`, `component_clause(name, exclude=...)`) instead of copying the component names into a skill.
+- **Bistro Connect** — the main product, component `Service center`. The default whenever the story isn't ALP IL. Everything in this file applies to it in full: all of the Story Writing Conventions, including the Bistro-only ones marked below, the code grounding in `trsc-client`/`trsc-gateway`, and the Bistro staging skills (`/tester`, `/prototype`, `/regression`).
+- **ALP IL** — components `ALP IL - Administration`, `ALP IL - Operation`, `ALP IL - Reservation`. A story is ALP IL when the user says so (e.g. "this draft is for ALP IL") or when the JIRA issue has one of these components. Only the general Story Writing Conventions apply; the Bistro-only sections don't. Its repositories aren't available yet, so there is no code grounding for it: don't search the Bistro code for an ALP IL story.
+
 ## Primary workflow (current)
 Day-to-day work happens directly in VS Code chat (Claude or Copilot), which calls `jira_client.py` via terminal one-liners or small temp scripts — no UI required. Reusable steps are packaged as agent skills:
 - `/comment` — [.claude/skills/comment/SKILL.md](.claude/skills/comment/SKILL.md) — add a comment to a JIRA issue
@@ -21,7 +26,7 @@ Day-to-day work happens directly in VS Code chat (Claude or Copilot), which call
 - `/tester` — [.claude/skills/tester/SKILL.md](.claude/skills/tester/SKILL.md) — test one ticket's ACs / expected results on Bistro staging via the user-level `tester` subagent (`~/.claude/agents/tester.md`, its own headless Playwright browser that only loads for this skill); shows a pass/fail report with evidence in `test 1/drafts/ac-verify/<KEY>/`, then after the user's feedback attaches the screenshots, posts the findings as a new comment and transitions the ticket
 - `/prototype` — [.claude/skills/prototype/SKILL.md](.claude/skills/prototype/SKILL.md) — build a static HTML/CSS UI prototype for a story, grounded in the real `trsc-client` component source (classes/tokens/icons) rather than invented styling; saved to `test 1/drafts/mockups/`; attaching the raw `.html` to a JIRA issue is a separate, explicit step
 
-For code-grounded analysis, open [jira-story-tool.code-workspace](jira-story-tool.code-workspace) (multi-root: this folder + `trsc-client` + `trsc-gateway`) instead of just this folder.
+For code-grounded analysis of Bistro Connect stories, open [jira-story-tool.code-workspace](jira-story-tool.code-workspace) (multi-root: this folder + `trsc-client` + `trsc-gateway`) instead of just this folder.
 
 ## Attachment handling
 Applies whenever a message that posts a JIRA comment or updates an issue's description/fields — via `/comment`, or an ad-hoc "add a comment"/"update this issue" request typed directly in chat — includes one or more pasted images.
@@ -43,6 +48,7 @@ Applies to `/fetch` and `/fetchbacklog` (not `/fetchstaging` — deliberately ex
 test 1/
   jira_client.py      — JIRA API wrapper, do not refactor without asking.
   epic_aliases.py     — EPIC_ALIASES dict + resolve_epic_alias; dict is the editable exception, function is off-limits. Used by /create and /search. `bug fixing` / `general maintenance` are per-PI pseudo-features: refresh their keys when the PI changes.
+  products.py         — PRODUCTS dict (product → its TRSC components) + helpers; Bistro Connect is the default product. Used by /releasenotes, /fetchstaging and to tell which conventions apply to a story.
   attachment_helper.py — Thin wrapper downloading an issue's attachments to attachment_cache/ for /fetch and /fetchbacklog.
   objectives_helper.py — Plans/creates TRS PI Objectives in LPDA for /createobjectives; lists and closes them, with System Demos page lines, for /systemdemo.
   jira_markup.py      — Converts JIRA wiki markup to Markdown for display.
@@ -57,6 +63,7 @@ test 1/
   attachment_cache/  — Gitignored cache of downloaded JIRA attachments, keyed by issue; populated by attachment_helper.py for /fetch and /fetchbacklog.
   tests/
     test_objectives_helper.py — Unit tests for objectives_helper.py (JIRA mocked)
+    test_products.py  — Unit tests for products.py (no JIRA)
   main.py             — Legacy CLI entry point. Kept for reference.
   requirements.txt    — Pinned dependencies.
 ```
@@ -70,6 +77,8 @@ test 1/
 
 ## Story Writing Conventions
 Team conventions for what a well-formed story should contain, beyond what JIRA structurally requires. Both `/analyse` (checks input against these) and `/draft` (applies them when assembling content) reference this same list — it's the single source of truth for both skills; add new conventions here rather than duplicating them into either skill file.
+
+Sections marked *(Bistro Connect only)* apply only to Bistro Connect stories; everything else applies to both products (see [Products](#products)). When adding a new convention, mark it if it's Bistro-specific.
 
 ### Description structure
 The description is generally split into these sections, in this order. **Background, Design, and Technical Details are optional; Acceptance Criteria is expected:**
@@ -93,11 +102,12 @@ Code/ASCII-diagram blocks are the opposite case: use plain markdown triple-backt
 ### Terminology
 Known application/system names, so they aren't mistaken for typos or dictation duplication during analysis:
 - **Bistro Connect** — one of the applications this team supports.
+- **ALP IL** — the other application this team supports (see [Products](#products)).
 
-### Notification types
+### Notification types *(Bistro Connect only)*
 The application has four notification types: **success**, **info**, **warning**, **error**. When a story specifies feedback shown to the user (e.g. on save, on send success/failure), reference one of these rather than inventing different notification vocabulary — and check the "Feedback provided to the user" point of the Completeness lens below against this list.
 
-### Guide tour conventions
+### Guide tour conventions *(Bistro Connect only)*
 When a story adds a guided-tour step for a new feature/addition, add it both as a new standalone sub-guide (so it's shown to every agent, including those who already completed the existing tour) and as a step within the existing relevant guided tour (for agents going through it for the first time) — both following the same "shown once" behaviour as the rest of these tours. This is the pattern used for the YouTube feature and for Bosys integration: Onboarding wizard updates for Angebot page.
 
 ### Completeness lens (used by `/analyse`, and by any ad-hoc/collaborative story drafting)
@@ -112,8 +122,8 @@ Consider whether the following have been addressed:
 - Completeness of examples — when a trigger condition, request payload, or data mapping is specified via one representative example (a single direction of interaction, a single field/parameter), check whether that example generalizes to the full realistic range (other directions, additional/combined parameters) or whether it actually is the complete rule — don't let an illustrative example silently stand in for the general case.
 - Scope/ownership level of new data or settings — when a story introduces a new data association or setting (e.g. "link X to Y"), check whether the entity it's keyed against (agent, agency, office, hotel, etc.) is stated explicitly rather than left implicit. Skip this when the scope is genuinely unambiguous from context (e.g. a clearly personal, single-user draft).
 
-### Code-grounding scope (used by `/analyse` and `/draft`)
-When the client/gateway code is available (multi-root workspace open), use it only to:
+### Code-grounding scope (used by `/analyse` and `/draft`) *(Bistro Connect only)*
+The client/gateway code is Bistro Connect's, so this applies to Bistro Connect stories only; ALP IL stories get no code grounding until their repositories are added. When the client/gateway code is available (multi-root workspace open), use it only to:
 - Verify whether the business/functional requirements as written are technically feasible against the current architecture/data model.
 - Surface a technical limitation or dependency relevant to the story that the story doesn't already address (e.g. upstream data not yet available from an external system).
 

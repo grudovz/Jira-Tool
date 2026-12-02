@@ -12,22 +12,19 @@ argument-hint: '[ALP IL]'
 - `"fetch staging ALP IL"` scopes to ALP IL components only (see Product scope below); otherwise ALP IL is excluded
 
 ## Product scope
-Same ALP IL component group as `/releasenotes` — keep these two definitions in sync if the list ever changes:
-```
-ALP IL components: ALP IL - Administration, ALP IL - Operation, ALP IL - Reservation
-```
-- **Default scope** (no product named in the request): exclude these three components — `component not in (...)`.
-- **`ALP IL` named explicitly** in the request: scope to only these three — `component in (...)`.
+Same as `/releasenotes`: the ALP IL components are `PRODUCTS["ALP IL"]` in [products.py](../../../test%201/products.py), turned into JQL with `component_clause`:
+- **Default scope** (no product named in the request): exclude ALP IL — `component_clause("ALP IL", exclude=True)`.
+- **`ALP IL` named explicitly** in the request: scope to ALP IL only — `component_clause("ALP IL")`.
 
 ## Procedure
 1. **Build the JQL** and run it via the existing `search_issues` function in [jira_client.py](../../../test%201/jira_client.py) — do not modify that file:
    ```
-   project = TRSC AND status = "In Test" AND sprint in openSprints() AND component not in ("ALP IL - Administration", "ALP IL - Operation", "ALP IL - Reservation")
+   'project = TRSC AND status = "In Test" AND sprint in openSprints() AND ' + component_clause('ALP IL', exclude=True)
    ```
-   (swap the `component` clause to `in (...)` when ALP IL scope was requested)
+   (drop `exclude=True` when ALP IL scope was requested)
    ```powershell
    cd "test 1"
-   .\.venv\Scripts\python.exe -c "from jira_client import search_issues; issues = search_issues('<JQL>', max_results=200); ..."
+   .\.venv\Scripts\python.exe -c "from jira_client import search_issues; from products import component_clause; issues = search_issues(<JQL>, max_results=200); ..."
    ```
    `search_issues` fetches full fields by default (no `fields=` restriction), so `description`, `comment`, and `attachment` are already present on each result — no per-issue re-fetch needed.
 2. **Zero matches** → say so plainly, not as an error.
