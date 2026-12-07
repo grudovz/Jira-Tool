@@ -25,6 +25,7 @@ Day-to-day work happens directly in VS Code chat (Claude or Copilot), which call
 - `/systemdemo` — [.claude/skills/systemdemo/SKILL.md](.claude/skills/systemdemo/SKILL.md) — around each system demo: before, add the TRS objectives in Reviewing to the upcoming demo's section of the PI's System Demos Confluence page (via the mcp-gateway Confluence tools); after, set Actual Business Value, move them to Done / Partially Done and fill the ABV on the page; always confirms before writing
 - `/tester` — [.claude/skills/tester/SKILL.md](.claude/skills/tester/SKILL.md) — test one ticket's ACs / expected results on Bistro staging via the user-level `tester` subagent (`~/.claude/agents/tester.md`, its own headless Playwright browser that only loads for this skill); shows a pass/fail report with evidence in `test 1/drafts/ac-verify/<KEY>/`, then after the user's feedback attaches the screenshots, posts the findings as a new comment and transitions the ticket
 - `/prototype` — [.claude/skills/prototype/SKILL.md](.claude/skills/prototype/SKILL.md) — build a static HTML/CSS UI prototype for a story, grounded in the real `trsc-client` component source (classes/tokens/icons) rather than invented styling; saved to `test 1/drafts/mockups/`; attaching the raw `.html` to a JIRA issue is a separate, explicit step
+- `/nlt` — [.claude/skills/nlt/SKILL.md](.claude/skills/nlt/SKILL.md) — find out what NLT (the GraphQL API Bistro Connect gets offers from) can return: whether a field exists, the fields of an object or request, and live values across tour operators from fresh offers it finds itself; also compares that with what the gateway maps today. Signs in headlessly via `test 1/nlt_client.mjs` with the credentials in `.env`; read-only (only the availability/price check mutation is allowed); always shows the queries it ran
 
 For code-grounded analysis of Bistro Connect stories, open [jira-story-tool.code-workspace](jira-story-tool.code-workspace) (multi-root: this folder + `trsc-client` + `trsc-gateway`) instead of just this folder.
 
@@ -51,6 +52,7 @@ test 1/
   products.py         — PRODUCTS dict (product → its TRSC components) + helpers; Bistro Connect is the default product. Used by /releasenotes, /fetchstaging and to tell which conventions apply to a story.
   attachment_helper.py — Thin wrapper downloading an issue's attachments to attachment_cache/ for /fetch and /fetchbacklog.
   objectives_helper.py — Plans/creates TRS PI Objectives in LPDA for /createobjectives; lists and closes them, with System Demos page lines, for /systemdemo.
+  nlt_client.mjs      — NLT GraphQL helper for /nlt: headless playground sign-in, live schema lookups, fresh offer IDs, read-only queries. Node (`--use-system-ca`), because Python's requests fails on the corporate certificate chain.
   jira_markup.py      — Converts JIRA wiki markup to Markdown for display.
   drafts/             — Gitignored scratch folder for the /draft skill; item.md holds the current draft for review/dictation.
     mockups/          — Gitignored scratch folder for the /prototype skill; static HTML/CSS UI prototypes grounded in trsc-client's real source.
@@ -58,12 +60,13 @@ test 1/
     bistro requests/  — Gitignored saved Bistro POST /offers bodies, for /tester (`request: <file name>`) and the BC/trsc-regression ingest tests.
     objectives/       — Gitignored approved plan/close files (PI<PI>-plan.json, PI<PI>-close.json) from /createobjectives and /systemdemo.
     sprint review exports/ — Gitignored output folder of /exportsprintreview; Cowork picks the CSVs up from here automatically.
-  temp/               — Gitignored scratch for large fetch/search output that is too big to read from the terminal; never use the project root or drafts/ for it.
+  temp/               — Gitignored scratch for large fetch/search output that is too big to read from the terminal; never use the project root or drafts/ for it. temp/nlt/ holds /nlt's cached schema, offers and samples.
   analysis-context/   — Gitignored screenshots (current + reference) supplied as context for the /analyse skill.
   attachment_cache/  — Gitignored cache of downloaded JIRA attachments, keyed by issue; populated by attachment_helper.py for /fetch and /fetchbacklog.
   tests/
     test_objectives_helper.py — Unit tests for objectives_helper.py (JIRA mocked)
     test_products.py  — Unit tests for products.py (no JIRA)
+    nlt_client.test.mjs — Unit tests for nlt_client.mjs (no NLT calls); run with `node --test "test 1/tests/nlt_client.test.mjs"`
   main.py             — Legacy CLI entry point. Kept for reference.
   requirements.txt    — Pinned dependencies.
 ```
@@ -191,4 +194,9 @@ CONFLUENCE_JIRA_SERVER=      # Jira Legacy macro server name, for /systemdemo pa
 CONFLUENCE_JIRA_SERVER_ID=   # Jira Legacy macro server id, for /systemdemo page lines
 SYSTEM_DEMOS_PI=             # current PI for /systemdemo, e.g. 26.4
 SYSTEM_DEMOS_PAGE_URL=       # that PI's System Demos Confluence page; kept here because the repo is public
+NLT_PLAYGROUND_URL=          # NLT playground (or its sign-in page) address, for /nlt; kept here because the repo is public
+NLT_PLAYGROUND_USER=         # playground sign-in, for /nlt
+NLT_PLAYGROUND_PASSWORD=
+NLT_PRODUCT_LICENSEID=       # AMA-LEISURE-PRODUCTLICENSEID header, sent on every NLT request
+NLT_PRODUCT_LICENSEEID=      # AMA-LEISURE-LICENSEEID header, sent on every NLT request
 ```

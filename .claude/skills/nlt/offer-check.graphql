@@ -1,0 +1,20 @@
+# Template for /nlt: the availability and price check Bistro runs before booking, read-only.
+# Replace the selection under bookingData with the fields you need (see `select BookingData`).
+# Run with: node --use-system-ca "test 1/nlt_client.mjs" sample <this file>
+# $offerId and $offerType are filled per saved offer; travelers match the offer search (2 adults, 35).
+mutation ($offerId: String!, $offerType: OfferType!) {
+  checkBookingOfferAnonymous(checkBookingOfferRequest: {
+    offerId: $offerId
+    offerType: $offerType
+    travelers: [{ id: "1", birthDate: "1991-06-01" }, { id: "2", birthDate: "1991-06-01" }]
+    meta: { target: PRODUCTION, languageLocale: "de-DE" }
+  }) {
+    bookingData {
+      status { state }
+      bookingOffer {
+        ... on PackageOffer { offerTourOperator { marketingCode } }
+        ... on HotelOffer { offerTourOperator { marketingCode } }
+      }
+    }
+  }
+}
