@@ -10,6 +10,7 @@ argument-hint: '[story key or short description of the UI to prototype]'
 - The user wants a visual mockup of a UI change/feature described in (or planned for) a JIRA story, and there's no dedicated design resource / no existing design file covers it
 - Phrases like "mock this up", "build a prototype", "what would this look like", or `/prototype`
 - Exclusively for prototyping the **trsc-client** (Bistro Connect) product UI
+- Exception: the offer emails (Kompakt, Kompakt Extra, Detail) are rendered by the Mail service, not by trsc-client. For a change to them, render the real emails with `/emailpreview` ([SKILL.md](../emailpreview/SKILL.md)) and build the prototype from the saved real HTML instead of from trsc-client source or a screenshot.
 
 ## Ground rule
 Never invent styling. Every color, font, class, icon, and piece of copy in the prototype should trace back to something real: the actual `trsc-client` source, the story's own text, or an existing design file (XD) — or it must be visibly flagged as a guess/placeholder. This mirrors the "don't invent, signal absence" rule already used by `/draft` and `/analyse`.

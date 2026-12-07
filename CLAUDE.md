@@ -5,7 +5,7 @@ An internal tool for creating, updating, commenting on, and analysing JIRA issue
 
 ## Products
 The team works on two products, both in the TRSC JIRA project, told apart by component. The components are listed once, in `PRODUCTS` in [products.py](test%201/products.py); use it (`product_of(issue)`, `components_for(name)`, `component_clause(name, exclude=...)`) instead of copying the component names into a skill.
-- **Bistro Connect** — the main product, component `Service center`. The default whenever the story isn't ALP IL. Everything in this file applies to it in full: all of the Story Writing Conventions, including the Bistro-only ones marked below, the code grounding in `trsc-client`/`trsc-gateway`, and the Bistro staging skills (`/tester`, `/prototype`, `/regression`).
+- **Bistro Connect** — the main product, component `Service center`. The default whenever the story isn't ALP IL. Everything in this file applies to it in full: all of the Story Writing Conventions, including the Bistro-only ones marked below, the code grounding in `trsc-client`/`trsc-gateway`, and the Bistro staging skills (`/tester`, `/prototype`, `/regression`). Stories about the mail service or the email templates (Kompakt, Kompakt Extra, Detail) also get the component `Mail Service` (how: see `/create`).
 - **ALP IL** — components `ALP IL - Administration`, `ALP IL - Operation`, `ALP IL - Reservation`. A story is ALP IL when the user says so (e.g. "this draft is for ALP IL") or when the JIRA issue has one of these components. Only the general Story Writing Conventions apply; the Bistro-only sections don't. Its repositories aren't available yet, so there is no code grounding for it: don't search the Bistro code for an ALP IL story.
 
 ## Primary workflow (current)
@@ -26,6 +26,7 @@ Day-to-day work happens directly in VS Code chat (Claude or Copilot), which call
 - `/tester` — [.claude/skills/tester/SKILL.md](.claude/skills/tester/SKILL.md) — test one ticket's ACs / expected results on Bistro staging via the user-level `tester` subagent (`~/.claude/agents/tester.md`, its own headless Playwright browser that only loads for this skill); shows a pass/fail report with evidence in `test 1/drafts/ac-verify/<KEY>/`, then after the user's feedback attaches the screenshots, posts the findings as a new comment and transitions the ticket
 - `/prototype` — [.claude/skills/prototype/SKILL.md](.claude/skills/prototype/SKILL.md) — build a static HTML/CSS UI prototype for a story, grounded in the real `trsc-client` component source (classes/tokens/icons) rather than invented styling; saved to `test 1/drafts/mockups/`; attaching the raw `.html` to a JIRA issue is a separate, explicit step
 - `/copilotmessage` — [.claude/skills/copilotmessage/SKILL.md](.claude/skills/copilotmessage/SKILL.md) — draft short messages for other people in chat, either channel posts (title + body) or Teams messages to a person or group (body only), each with JIRA story links and one or more questions; after approval write them to the fixed file `test 1/drafts/copilot-message.md`, which also holds instructions and the request history for Copilot Cowork to send (the team chat doesn't work from VS Code); never sends anything itself
+- `/emailpreview` — [.claude/skills/emailpreview/SKILL.md](.claude/skills/emailpreview/SKILL.md) — render the real offer emails (Kompakt, Kompakt Extra, Detail) from staging through the gateway's preview route, for a chosen number of offers, and open them in the browser; nothing is sent. Helper `test 1/email_preview.mjs`. Used whenever a story, analysis or prototype touches the email templates, so the real email is looked at before asking for screenshots
 - `/nlt` — [.claude/skills/nlt/SKILL.md](.claude/skills/nlt/SKILL.md) — find out what NLT (the GraphQL API Bistro Connect gets offers from) can return: whether a field exists, the fields of an object or request, and live values across tour operators from fresh offers it finds itself; also compares that with what the gateway maps today. Signs in headlessly via `test 1/nlt_client.mjs` with the credentials in `.env`; read-only (only the availability/price check mutation is allowed); always shows the queries it ran
 
 For code-grounded analysis of Bistro Connect stories, open [jira-story-tool.code-workspace](jira-story-tool.code-workspace) (multi-root: this folder + `trsc-client` + `trsc-gateway`) instead of just this folder.
@@ -55,6 +56,7 @@ test 1/
   objectives_helper.py — Plans/creates TRS PI Objectives in LPDA for /createobjectives; lists and closes them, with System Demos page lines, for /systemdemo.
   nlt_client.mjs      — NLT GraphQL helper for /nlt: headless playground sign-in, live schema lookups, fresh offer IDs, read-only queries. Node (`--use-system-ca`), because Python's requests fails on the corporate certificate chain.
   jira_markup.py      — Converts JIRA wiki markup to Markdown for display.
+  email_preview.mjs   — Helper for /emailpreview: renders the offer email templates through the staging gateway's preview route and saves them to drafts/mockups/email-previews/ (staging host removed from the HTML). Node (`--use-system-ca`), same certificate reason as nlt_client.mjs.
   drafts/             — Gitignored scratch folder for the /draft skill; item.md holds the current draft for review/dictation. copilot-message.md is the hand-over file for /copilotmessage.
     mockups/          — Gitignored scratch folder for the /prototype skill; static HTML/CSS UI prototypes grounded in trsc-client's real source.
     ac-verify/        — Gitignored evidence screenshots from the /tester skill, one subfolder per issue key.
@@ -68,6 +70,7 @@ test 1/
     test_objectives_helper.py — Unit tests for objectives_helper.py (JIRA mocked)
     test_products.py  — Unit tests for products.py (no JIRA)
     nlt_client.test.mjs — Unit tests for nlt_client.mjs (no NLT calls); run with `node --test "test 1/tests/nlt_client.test.mjs"`
+    email_preview.test.mjs — Unit tests for email_preview.mjs (no staging calls); run with `node --test "test 1/tests/email_preview.test.mjs"`
   main.py             — Legacy CLI entry point. Kept for reference.
   requirements.txt    — Pinned dependencies.
 ```
