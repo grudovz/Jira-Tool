@@ -22,6 +22,13 @@ Kept in the gitignored `test 1/.env`, not in this file: the repo is public, and 
 
 Read both from `test 1/.env` (`dotenv_values('.env')` from `python-dotenv`, run in `test 1`). Keep using them until the user supplies a replacement for the next PI, then update both values in `.env`.
 
+## MCP sign-in (both runs)
+- At the start of every run, check Confluence MCP access with the page read described below, before any JIRA or Confluence writes. Sign-in may be needed again after a session is interrupted.
+- If MCP requests Atlassian Cloud authentication, show the exact authentication link returned by the server and wait for the user to sign in. Retry the page read after they confirm; do not make changes until it succeeds.
+- Use the MCP authentication flow, not a browser-tool login to the Confluence page.
+- If the Confluence tools are missing, search for `atlassian_getConfluenceContent` and `atlassian_updateConfluenceContent`. Report missing tools separately from an authentication error; do not assume one means the other.
+- Do not save authentication links or tokens in this skill. They are session-specific.
+
 ## Page structure (read as HTML)
 - A JIRA table macro at the top lists every team's Reviewing objectives; it updates itself, never touch it
 - One section per demo, newest first: `<h2>System Demo <PI>-<N> <time datetime="YYYY-MM-DD">…</time></h2>`, then `<h3>PI Objectives</h3>` followed by one or more `<ul>`s of **team items**. A team item is `<li><p>TEAM</p><ul>…objective lines…</ul></li>`; ours is `TRS`. The last demo section also has `<h3>Innovation</h3>` — not ours
@@ -35,7 +42,7 @@ Read both from `test 1/.env` (`dotenv_values('.env')` from `python-dotenv`, run 
    .\.venv\Scripts\python.exe objectives_helper.py reviewing --pi <PI>
    ```
    Returns each objective (key, summary, labels, `planned_bv`, `line_html`) and `team_item_html` (all lines under a `TRS` item). No objectives → say so and stop.
-2. **Read the page** with the Confluence tool `getConfluenceContent` (mcp-gateway, `cloudId` = the page link's host, e.g. `<site>.atlassian.net`): `content_url` = the page link, `content_format: html`, `detail: full`, `draft: true`. Keep the returned `snapshotToken`.
+2. **Read the page** with the Confluence tool `getConfluenceContent` (mcp-gateway, `cloudId` = the page link's host, e.g. `<site>.atlassian.net`): `contentUrl` = the page link, `content_format: html`, `detail: full`, `draft: true`. Keep the returned `snapshotToken`.
 3. **Pick the demo**: the section with the earliest `<time datetime>` that is today or later. None → ask the user which section.
 4. **Work out the edits** inside that section only (from its `<h2>` to the next `<h2>`):
    - Skip objectives whose key is already on a line in the section. If a key is on a line in another demo section, flag it — don't add it twice without the user saying so
