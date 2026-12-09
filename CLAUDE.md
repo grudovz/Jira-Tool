@@ -14,6 +14,7 @@ Day-to-day work happens directly in VS Code chat (Claude or Copilot), which call
 - `/analyse` — [.claude/skills/analyse/SKILL.md](.claude/skills/analyse/SKILL.md) — analyse a draft story or business/technical requirements pasted into the session, grounded in the actual client/server code and UI screenshots; output stays in chat for iterative back-and-forth
 - `/draft` — [.claude/skills/draft/SKILL.md](.claude/skills/draft/SKILL.md) — write the current best version of a story (latest analysis, latest input, or explicit instructions) to the scratch file `test 1/drafts/item.md` (dictation-friendly, since it's a real editor document); does not touch JIRA
 - `/create` — [.claude/skills/create/SKILL.md](.claude/skills/create/SKILL.md) — create a JIRA issue via `jira_client.py` from the story agreed in chat or in a reviewed draft file, once the user says go; a ready draft the user pastes is first analysed with `/analyse` and revised in chat (see Story Writing Conventions); epic and component are always passed explicitly (default epics when none is named: bugs → `bug fixing`, general maintenance → `general maintenance`, Bistro Connect feature work → `bistro enhancements`); the bug description format and current app version are documented in the skill
+- `/syncdraft` — [.claude/skills/syncdraft/SKILL.md](.claude/skills/syncdraft/SKILL.md) — keep a draft file (`test 1/drafts/*.md`: several stories, or one such as `item.md` or a named `TRSC-1234-….md` copy) and its JIRA stories in sync via `draft_sync.py`: check what changed in JIRA (real edits with their author, new comments; the JIRA editor's reformatting is ignored), pull JIRA's changes into the file without touching its formatting, push file edits to JIRA, or create the stories of a new draft; each story's last-synced text is remembered, so file edits, JIRA edits and conflicts are told apart; dry run by default and never writes without the user's go
 - `/fetch` — [.claude/skills/fetch/SKILL.md](.claude/skills/fetch/SKILL.md) — fetch and display a single JIRA issue's details by key (status shown as its internal mapped status only)
 - `/search` — [.claude/skills/search/SKILL.md](.claude/skills/search/SKILL.md) — search issues by keyword/assignee/status/sprint and display a compact list (Key, Summary, Component, Status, Assignee); use `/fetch` on a specific key from the results for full detail
 - `/fetchstaging` — [.claude/skills/fetchstaging/SKILL.md](.claude/skills/fetchstaging/SKILL.md) — fetch every issue on staging in the current sprint and display each in full `/fetch`-style detail (description, comments, attachments); excludes ALP IL components by default, same as `/releasenotes`
@@ -55,9 +56,10 @@ test 1/
   attachment_helper.py — Thin wrapper downloading an issue's attachments to attachment_cache/ for /fetch and /fetchbacklog.
   objectives_helper.py — Plans/creates TRS PI Objectives in LPDA for /createobjectives; lists and closes them, with System Demos page lines, for /systemdemo.
   nlt_client.mjs      — NLT GraphQL helper for /nlt: headless playground sign-in, live schema lookups, fresh offer IDs, read-only queries. Node (`--use-system-ca`), because Python's requests fails on the corporate certificate chain.
+  draft_sync.py       — Keeps a draft file (one story or several) and its JIRA stories in sync (check, pull, push, create, ack) for /syncdraft; dry run unless --apply.
   jira_markup.py      — Converts JIRA wiki markup to Markdown for display.
   email_preview.mjs   — Helper for /emailpreview: renders the offer email templates through the staging gateway's preview route and saves them to drafts/mockups/email-previews/ (staging host removed from the HTML). Node (`--use-system-ca`), same certificate reason as nlt_client.mjs.
-  drafts/             — Gitignored scratch folder for the /draft skill; item.md holds the current draft for review/dictation. copilot-message.md is the hand-over file for /copilotmessage.
+  drafts/             — Gitignored scratch folder for the /draft skill; item.md holds the current draft for review/dictation. copilot-message.md is the hand-over file for /copilotmessage. .sync/ holds /syncdraft's last-synced JIRA text per draft file and the backup made before a pull.
     mockups/          — Gitignored scratch folder for the /prototype skill; static HTML/CSS UI prototypes grounded in trsc-client's real source.
     ac-verify/        — Gitignored evidence screenshots from the /tester skill, one subfolder per issue key.
     bistro requests/  — Gitignored saved Bistro POST /offers bodies, for /tester (`request: <file name>`) and the BC/trsc-regression ingest tests.
@@ -69,6 +71,7 @@ test 1/
   tests/
     test_objectives_helper.py — Unit tests for objectives_helper.py (JIRA mocked)
     test_products.py  — Unit tests for products.py (no JIRA)
+    test_draft_sync.py — Unit tests for draft_sync.py (JIRA faked)
     nlt_client.test.mjs — Unit tests for nlt_client.mjs (no NLT calls); run with `node --test "test 1/tests/nlt_client.test.mjs"`
     email_preview.test.mjs — Unit tests for email_preview.mjs (no staging calls); run with `node --test "test 1/tests/email_preview.test.mjs"`
   main.py             — Legacy CLI entry point. Kept for reference.

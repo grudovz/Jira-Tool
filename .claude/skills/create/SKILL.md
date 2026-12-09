@@ -53,7 +53,7 @@ When the user doesn't name an epic, choose it from the kind of work (the names a
    i = create_issue(summary="...", description="...", issue_type="Story", epic_link="LPDA-3396", component="ALP IL - Operation")
    print(i.key, issue_url(i.key))
    ```
-   Several stories from one draft file: create them in the same script and report every key, then add each key to its heading in the file (e.g. `## Story 1 — TRSC-1234`) so the file stays linked to JIRA.
+   Stories in a draft file (`item.md`, a named copy or a multi-story file): use `/syncdraft` (`draft_sync.py create`), which converts the draft, requires `epic:` and `component:` lines (several components comma-separated, such as `Service center, Mail Service`: the extra ones are added by the follow-up update above), validates every story before creating any, and records the keys: in the headings, or for a single story in a named copy `KEY-slug.md`.
 4. **Confirm back** with the key and link printed by the script (`issue_url`, never typed by hand).
 
 ## Bug description format
@@ -77,4 +77,4 @@ Current application version: **1.8.8** — the single source of truth. Update it
 - **Exception**: don't flag the description's first line repeating the summary verbatim. The user does this deliberately for simple stories — it's a known convention, not a duplication artifact.
 - Do not touch `jira_client.py` — only call its existing functions (`create_issue`, `issue_url`).
 - `epic_aliases.py`: edit the `EPIC_ALIASES` dict directly for new epic name → key pairs; `resolve_epic_alias` itself is off-limits.
-- Updating an existing issue's description (e.g. pushing a draft file) is done ad hoc with `update_issue`; `/comment` adds comments.
+- Updating existing stories from a draft file is `/syncdraft`; other description edits are done ad hoc with `update_issue`; `/comment` adds comments.

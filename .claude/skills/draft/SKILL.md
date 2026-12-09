@@ -28,7 +28,7 @@ Any formatting applied to the text (bold section headings, bullet lists, etc.) m
 4. Write the (possibly gap-folded) content to `test 1/drafts/item.md` (fixed filename — this file is reused for whatever story is currently being worked on, not per-issue). Overwrite any existing contents.
 5. If `item.md` already existed with different content, mention that it was overwritten, in case the user had unfinished edits there.
 6. Register the file via `add_artifact_or_reference` (`type: 'file'`, `isArtifact: true`, pointing at `test 1/drafts/item.md`) so it shows up as an openable link next to the chat input, instead of the user having to find it in Explorer.
-7. Tell the user the file is ready to open/dictate over. Pushing its contents into a JIRA issue's description is a separate, explicit step this skill doesn't do automatically — say so, so they know to ask for that when ready (e.g. "update the issue description with item.md").
+7. Tell the user the file is ready to open/dictate over. Pushing its contents into a JIRA issue's description is a separate, explicit step this skill doesn't do automatically — say so, so they know to ask for that when ready (e.g. "update the issue description with item.md"). That step is `/syncdraft`: `draft_sync.py push drafts/item.md --key <KEY>`.
 
 ## Notes
 - Do not touch `jira_client.py` — this skill doesn't call it.
