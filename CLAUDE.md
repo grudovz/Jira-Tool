@@ -183,6 +183,7 @@ Applies to the chat+skills workflow (draft files, comments), and to any UI work 
 - Mock `jira_client.jira` using `unittest.mock.patch` for any test touching JIRA logic
 - Do not write tests that hit the real JIRA API
 - Suggest updates to the existing tests, or to write new tests whenever any updates to the code would require that.
+- After changing code that has tests, run them: `pytest` from `test 1`, and `node --test` on the matching file in `test 1/tests/` for the `.mjs` helpers. Fix the failures the change caused. Report any that remain or predate the change, with the output. If a test has to change because the behaviour changed on purpose, say so.
 
 ## Planned iterations
 1. **Done, since removed** — Basic Streamlit UI: paste text, parse fields, create/update issues in JIRA
