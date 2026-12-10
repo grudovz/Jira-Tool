@@ -1,0 +1,8 @@
+{
+  "name": "jira-tool-helpers",
+  "private": true,
+  "description": "Node dependencies of the .mjs helpers in test 1",
+  "dependencies": {
+    "openpgp": "6.3.3"
+  }
+}

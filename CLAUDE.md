@@ -29,6 +29,7 @@ Day-to-day work happens directly in VS Code chat (Claude or Copilot), which call
 - `/copilotmessage` — [.claude/skills/copilotmessage/SKILL.md](.claude/skills/copilotmessage/SKILL.md) — draft short messages for other people in chat, either channel posts (title + body) or Teams messages to a person or group (body only), each with JIRA story links and one or more questions; after approval write them to the fixed file `test 1/drafts/copilot-message.md`, which also holds instructions and the request history for Copilot Cowork to send (the team chat doesn't work from VS Code); never sends anything itself
 - `/emailpreview` — [.claude/skills/emailpreview/SKILL.md](.claude/skills/emailpreview/SKILL.md) — render the real offer emails (Kompakt, Kompakt Extra, Detail) from staging through the gateway's preview route, for a chosen number of offers, and open them in the browser; nothing is sent. Helper `test 1/email_preview.mjs`. Used whenever a story, analysis or prototype touches the email templates, so the real email is looked at before asking for screenshots
 - `/nlt` — [.claude/skills/nlt/SKILL.md](.claude/skills/nlt/SKILL.md) — find out what NLT (the GraphQL API Bistro Connect gets offers from) can return: whether a field exists, the fields of an object or request, and live values across tour operators from fresh offers it finds itself; also compares that with what the gateway maps today. Signs in headlessly via `test 1/nlt_client.mjs` with the credentials in `.env`; read-only (only the availability/price check mutation is allowed); always shows the queries it ran
+- `/sharesecret` — [.claude/skills/sharesecret/SKILL.md](.claude/skills/sharesecret/SKILL.md) — share a password or other secret as a one-time Yopass link via `test 1/yopass_link.mjs` (encrypted locally, only the link is shown; 1 week by default); also applied without being asked whenever a secret would otherwise go into JIRA, a message, a story or a draft (see Sharing passwords)
 
 For code-grounded analysis of Bistro Connect stories, open [jira-story-tool.code-workspace](jira-story-tool.code-workspace) (multi-root: this folder + `trsc-client` + `trsc-gateway`) instead of just this folder.
 
@@ -47,6 +48,9 @@ Applies to `/fetch` and `/fetchbacklog` (not `/fetchstaging` — deliberately ex
 - This is a clickable-link registration only — never attempt to inline-render the image in chat (Markdown image embeds render too small in this host; confirmed via direct comparison on TRSC-2497 that the clickable artifact link is the preferred mechanism).
 - No attachments on an issue → skip this entirely for that issue, don't mention it.
 
+## Sharing passwords
+Standing rule: never put a password, API key, token or other credential into anything other people read: a JIRA issue or comment, a `/copilotmessage` draft, a story, a draft file, or chat text meant to be forwarded. Share it as a one-time Yopass link made with `/sharesecret` instead, without waiting to be asked. Making the link is approved in advance: the secret is encrypted locally and only the encrypted text goes to the Yopass server. Prefer secrets already in `test 1/.env` (`--env NAME`), so their values never appear in the chat.
+
 ## Folder layout
 ```
 test 1/
@@ -59,6 +63,8 @@ test 1/
   draft_sync.py       — Keeps a draft file (one story or several) and its JIRA stories in sync (check, pull, push, create, ack) for /syncdraft; dry run unless --apply.
   jira_markup.py      — Converts JIRA wiki markup to Markdown for display.
   email_preview.mjs   — Helper for /emailpreview: renders the offer email templates through the staging gateway's preview route and saves them to drafts/mockups/email-previews/ (staging host removed from the HTML). Node (`--use-system-ca`), same certificate reason as nlt_client.mjs.
+  yopass_link.mjs     — Turns a secret (stdin, a file, or a test 1/.env value) into a one-time Yopass link; prints only the link. Node (`--use-system-ca`). See Sharing passwords.
+  package.json        — Node dependencies of the .mjs helpers (openpgp for yopass_link.mjs); `npm install` here, node_modules/ is gitignored.
   drafts/             — Gitignored scratch folder for the /draft skill; item.md holds the current draft for review/dictation. copilot-message.md is the hand-over file for /copilotmessage. .sync/ holds /syncdraft's last-synced JIRA text per draft file and the backup made before a pull.
     mockups/          — Gitignored scratch folder for the /prototype skill; static HTML/CSS UI prototypes grounded in trsc-client's real source.
     ac-verify/        — Gitignored evidence screenshots from the /tester skill, one subfolder per issue key.
@@ -74,6 +80,7 @@ test 1/
     test_draft_sync.py — Unit tests for draft_sync.py (JIRA faked)
     nlt_client.test.mjs — Unit tests for nlt_client.mjs (no NLT calls); run with `node --test "test 1/tests/nlt_client.test.mjs"`
     email_preview.test.mjs — Unit tests for email_preview.mjs (no staging calls); run with `node --test "test 1/tests/email_preview.test.mjs"`
+    yopass_link.test.mjs — Unit tests for yopass_link.mjs (no Yopass calls); run with `node --test "test 1/tests/yopass_link.test.mjs"`
   main.py             — Legacy CLI entry point. Kept for reference.
   requirements.txt    — Pinned dependencies.
 ```
@@ -207,4 +214,5 @@ NLT_PLAYGROUND_USER=         # playground sign-in, for /nlt
 NLT_PLAYGROUND_PASSWORD=
 NLT_PRODUCT_LICENSEID=       # AMA-LEISURE-PRODUCTLICENSEID header, sent on every NLT request
 NLT_PRODUCT_LICENSEEID=      # AMA-LEISURE-LICENSEEID header, sent on every NLT request
+YOPASS_URL=                  # internal Yopass address, for yopass_link.mjs; kept here because the repo is public
 ```

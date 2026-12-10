@@ -37,3 +37,6 @@ attachment_cache/
 
 # Throwaway dumps of large fetch output (skills write here, never the project root)
 temp/
+
+# Local Node dependencies of the test 1 .mjs helpers (test 1/package.json)
+node_modules/
