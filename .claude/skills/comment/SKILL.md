@@ -16,6 +16,7 @@ argument-hint: '[comment text]'
    - Otherwise, scan this conversation for the most recently retrieved/discussed JIRA issue key (look for JIRA links, or prior `get_issue`/`add_comment`/`update_issue` calls).
    - Never invent a key. If none can be found, ask the user which issue to comment on.
 2. **Resolve the comment text**: everything the user wrote after `/comment`. If blank, ask the user what to comment.
+   - **Bare "done"**: if the comment content is only the word "done" (nothing else, apart from the issue key), post this instead: "Thank you for this delivery. The functionality works as expected, moving to done." Standing approval, no need to ask. It states the verdict, so step 6 transitions the issue to Done. Mention the replacement in step 7. Any longer comment that merely contains "done" is posted as written.
    - The user dictates by voice (Dragon NaturallySpeaking), so the text can carry mishearings or dropped words. Fix the obvious ones in the text before posting (e.g. "was" for "what", a dropped "you" in "can let me know") — standing approval, no need to ask first. Fix only clear slips: keep the user's wording, don't change the meaning, and if the intended word is genuinely unclear, post it as dictated and ask. List each fix in step 7 so a wrong guess can be caught.
 3. **Resolve `@name` mentions** — the user has given standing approval to do this automatically, without asking per-comment:
    - Find every `@name` token in the comment text (e.g. `@al`, `@aleksis`).
