@@ -5,8 +5,9 @@ and lists/closes them around each system demo for the /systemdemo skill.
 One objective per team epic, following the conventions of the PI 26.4 objectives
 (e.g. LPDA-3307, LPDA-3313): issue type "PI Objective", component TRS, reporter and
 assignee = the JIRA account of the token in .env, fixVersion "LPDA - PI#<pi>", label "Iteration<N>", Planned Business
-Value, Target end = end date of that iteration's sprint, Committed = "Committed", and
-one "relates to" link to the epic.
+Value, Target end = end date of that iteration's sprint, Committed = "Committed" (or
+"Uncommitted" when a plan entry says "commitment": "Uncommitted"), and one "relates to"
+link to the epic. An epic can have several objectives: list its key once per objective.
 
 The iteration is the PI sprint holding the epic's last planned story. PI sprints are
 the TravelScript board sprints named "<pi>-<N>" (e.g. "26.4-3"); the IP sprint
@@ -28,6 +29,7 @@ import json
 import os
 import re
 import sys
+from collections import Counter
 
 from dotenv import load_dotenv
 
@@ -42,6 +44,7 @@ TARGET_END_FIELD = "customfield_12808"
 COMMITTED_FIELD = "customfield_17500"
 TOP_PLANNED_BV = 10  # highest-priority epic; each next one gets 1 less
 ENV_TAGS = ("DEV", "UAT", "PRD")
+COMMITMENTS = ("Committed", "Uncommitted")  # the options of the Committed field
 CLOSING_STATUSES = ("Done", "Partially Done")  # the only transitions /systemdemo makes, from Reviewing
 
 # Jira Legacy macro settings, copied from the TRS lines already on the System Demos pages.
@@ -115,7 +118,7 @@ def objective_fields(objective: dict, pi: str, owner: str) -> dict:
         "fixVersions": [{"name": fix_version(pi)}],
         PLANNED_BV_FIELD: objective["planned_bv"],
         TARGET_END_FIELD: objective["target_end"],
-        COMMITTED_FIELD: {"value": "Committed"},
+        COMMITTED_FIELD: {"value": objective.get("commitment", "Committed")},
     }
 
 
@@ -157,12 +160,16 @@ def demo_team_item(lines: list) -> str:
     return f"<li><p>{OBJECTIVE_COMPONENT}</p><ul>{''.join(lines)}</ul></li>"
 
 
-def _existing_objectives(jira, epic_key: str, pi: str) -> list:
-    # Other teams link their own objectives to the same epics, so only TRS ones count
+def _existing_objectives(jira, epic_key: str, pi: str, summary: str = None) -> list:
+    # Other teams link their own objectives to the same epics, so only TRS ones count.
+    # With a summary, only the objective with that exact summary counts (an epic with several objectives).
     jql = (f'project = {OBJECTIVE_PROJECT} AND issuetype = "{OBJECTIVE_TYPE}" '
            f'AND component = {OBJECTIVE_COMPONENT} AND fixVersion = "{fix_version(pi)}" '
            f'AND issue in linkedIssues({epic_key})')
-    return [i.key for i in jira.search_issues(jql, maxResults=10)]
+    found = jira.search_issues(jql, maxResults=20)
+    if summary is not None:
+        found = [i for i in found if i.fields.summary == summary]
+    return [i.key for i in found]
 
 
 def plan(pi: str, epic_keys: list) -> dict:
@@ -208,7 +215,8 @@ def plan(pi: str, epic_keys: list) -> dict:
 
 def create(plan_path: str) -> list:
     """Creates every objective in an approved plan file; skips epics that already have one
-    for this PI. Returns one result dict per entry."""
+    for this PI (for an epic with several objectives in the plan, only an objective with the
+    same summary). Returns one result dict per entry."""
     from jira_client import issue_url, jira
 
     with open(plan_path, "r", encoding="utf-8") as f:
@@ -216,15 +224,20 @@ def create(plan_path: str) -> list:
     pi = approved["pi"]
     owner = jira.myself()["name"]  # reporter and assignee: the account of the token in .env
 
+    objectives_per_epic = Counter(o["epic"] for o in approved["objectives"])
     results = []
     for objective in approved["objectives"]:
         epic_key = objective["epic"]
         try:
             problems = text_problems(objective["summary"], objective["description"], objective["iteration"])
+            commitment = objective.get("commitment", "Committed")
+            if commitment not in COMMITMENTS:
+                problems.append(f"commitment must be one of {', '.join(COMMITMENTS)}")
             if problems:
                 results.append({"epic": epic_key, "status": "invalid", "problems": problems})
                 continue
-            existing = _existing_objectives(jira, epic_key, pi)
+            existing = _existing_objectives(
+                jira, epic_key, pi, summary=objective["summary"] if objectives_per_epic[epic_key] > 1 else None)
             if existing:
                 results.append({"epic": epic_key, "status": "skipped", "existing": existing})
                 continue
@@ -316,5 +329,6 @@ if __name__ == "__main__":
         output = reviewing(args.pi)
     else:
         output = close(args.close_file)
+    sys.stdout.reconfigure(encoding="utf-8")  # epic texts contain characters cp1252 lacks
     json.dump(output, sys.stdout, indent=2, ensure_ascii=False)
     print()

@@ -95,6 +95,12 @@ def test_objective_fields():
     assert fields["customfield_17500"] == {"value": "Committed"}
 
 
+def test_objective_fields_uncommitted():
+    objective = {"epic": "LPDA-1", "summary": "[PRD] X", "description": "We will X, by the end of iteration 4 [PRD]",
+                 "iteration": 4, "target_end": "2026-12-04", "planned_bv": 7, "commitment": "Uncommitted"}
+    assert objective_fields(objective, "26.4", "jdoe")["customfield_17500"] == {"value": "Uncommitted"}
+
+
 def _plan_file(tmp_path, *objectives):
     path = tmp_path / "plan.json"
     path.write_text(json.dumps({"pi": "27.1", "objectives": list(objectives)}), encoding="utf-8")
@@ -123,6 +129,30 @@ def test_create_skips_an_epic_that_already_has_a_trs_objective(tmp_path):
         results = create(_plan_file(tmp_path, GOOD))
     assert results == [{"epic": "LPDA-1", "status": "skipped", "existing": ["LPDA-800"]}]
     assert "component = TRS" in jira.search_issues.call_args.args[0]
+    jira.create_issue.assert_not_called()
+
+
+def _issue(key, summary):
+    return SimpleNamespace(key=key, fields=SimpleNamespace(summary=summary))
+
+
+def test_create_makes_several_objectives_for_one_epic(tmp_path):
+    second = dict(GOOD, summary="[PRD] Do Y", planned_bv=9, commitment="Uncommitted")
+    with patch("jira_client.jira") as jira:
+        jira.search_issues.return_value = [_issue("LPDA-800", "[PRD] Do X")]
+        jira.myself.return_value = {"name": "jdoe"}
+        jira.create_issue.return_value.key = "LPDA-901"
+        results = create(_plan_file(tmp_path, GOOD, second))
+    assert [r["status"] for r in results] == ["skipped", "created"]
+    assert results[0]["existing"] == ["LPDA-800"]
+    fields = jira.create_issue.call_args.kwargs["fields"]
+    assert fields["summary"] == "[PRD] Do Y" and fields["customfield_17500"] == {"value": "Uncommitted"}
+
+
+def test_create_refuses_an_unknown_commitment(tmp_path):
+    with patch("jira_client.jira") as jira:
+        results = create(_plan_file(tmp_path, dict(GOOD, commitment="Maybe")))
+    assert results[0]["status"] == "invalid" and "commitment" in results[0]["problems"][0]
     jira.create_issue.assert_not_called()
 
 
