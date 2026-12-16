@@ -7,7 +7,7 @@ argument-hint: '[optional: a ready draft, with any issue:/epic:/component:/point
 # Create a JIRA Issue
 
 ## When to Use
-- The user asks to create/raise/log a story, bug or task — usually right after we drafted it together (in chat or in a draft file under `test 1/drafts/`) and they say "go".
+- The user asks to create/raise/log a story, bug or task — usually right after we drafted it together (in chat or in a draft file under `test 1/drafts/stories/`) and they say "go".
 - The user posts a story and asks to create it: it goes through [`/draft`](../draft/SKILL.md) first (rule in [CLAUDE.md](../../../CLAUDE.md#story-writing)), and is created after the user's go on the result. If they say to create it as is, create it straight away.
 
 ## Mode

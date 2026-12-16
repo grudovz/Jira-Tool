@@ -15,7 +15,7 @@ Leave an additional blank line between each section — not just between a headi
 
 Section headings (`Background`, `Technical Details`, `Acceptance Criteria`, and the Acceptance Criteria sub-headings below) are written wrapped in JIRA's bold wiki markup — single asterisks, e.g. `*Background*` — not plain text, so they render bold in JIRA without a separate formatting step later. Applies wherever this content is assembled: `/draft`'s scratch file and any description text headed to `/create`/`update_issue`. Nothing adds them automatically, so write them wrapped yourself — including when converting a draft the user posted in plain text or Markdown.
 
-Code/ASCII-diagram blocks are the opposite case: use plain markdown triple-backtick fences (` ``` `) in any reviewable draft `.md` file (e.g. `/draft`'s scratch file, or ad-hoc story drafts under `test 1/drafts/`), not JIRA's `{code}...{code}` wiki markup — `{code}` doesn't render in a plain `.md` viewer. Convert to `{code}` only at the point the text is actually pasted into `/create` or a JIRA description field.
+Code/ASCII-diagram blocks are the opposite case: use plain markdown triple-backtick fences (` ``` `) in any reviewable draft `.md` file (e.g. `/draft`'s scratch file, or ad-hoc story drafts under `test 1/drafts/stories/`), not JIRA's `{code}...{code}` wiki markup — `{code}` doesn't render in a plain `.md` viewer. Convert to `{code}` only at the point the text is actually pasted into `/create` or a JIRA description field.
 
 ## Acceptance criteria conventions
 - **Included in the description** — not left as a separate field or omitted.

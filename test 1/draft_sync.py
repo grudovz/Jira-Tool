@@ -1,4 +1,4 @@
-"""Keeps a draft file (test 1/drafts/*.md) and its JIRA stories in sync, for /syncdraft.
+"""Keeps a draft file (test 1/drafts/stories/*.md) and its JIRA stories in sync, for /syncdraft.
 
 A draft file holds either several stories, one block each,
     ## Story 1 — TRSC-3094     (create adds the key; a title or "(REVISED)" may stand next to it)
@@ -15,7 +15,7 @@ File and JIRA hold the same text except ``` fences <-> {code}/{code:lang} and Q/
 Run from "test 1". pull, push and create only show what they would do until --apply is given;
 check and ack never write to JIRA or the draft (they only update the sync record):
     python draft_sync.py check|pull|push|create|ack <draft.md> [--apply] [--force] [--only KEY_OR_NUMBER ...] [--key KEY]
-The last known JIRA text of each story is kept in drafts/.sync/<draft>.json, so a change can be told apart as
+The last known JIRA text of each story is kept in .sync/<draft>.json next to the draft, so a change can be told apart as
 made in the file, made in JIRA, or in both (a conflict, which is never merged automatically). A file is only
 written to a story it has been synced with before; the first time needs --force, after reading the diff.
 """

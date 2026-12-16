@@ -40,6 +40,7 @@ test 1/
                        — Node helpers of /nlt, /emailpreview, /sharesecret; run with `node --use-system-ca` (corporate certificate chain); `npm install` here once.
   .env                 — secrets and internal hosts, gitignored; .env.example lists the variables.
   drafts/              — gitignored scratch for drafts and skill output; each skill names its own file or subfolder.
+    stories/           — story drafts (item.md, KEY-….md copies, multi-story files), notes about them (questions, handovers), and their /syncdraft records in .sync/.
   temp/                — gitignored scratch for large fetch/search output; never use the project root or drafts/ for it.
   analysis-context/, attachment_cache/
                        — gitignored: screenshots for /draft, cached JIRA attachments.

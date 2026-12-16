@@ -1,6 +1,6 @@
 ---
 name: draft
-description: 'Turn any story or requirements the user posts (rough notes, detailed requirements, a ready draft, or an existing JIRA issue) into a draft that follows the story conventions, grounded in JIRA, the code and screenshots, with numbered open questions underneath. Small drafts stay in chat; several stories, big drafts or an explicit request go to a file in test 1/drafts. Use when the user posts a story or requirements, asks to analyse, review, check or draft a story, asks for questions only on a story, asks to save a draft to a file, or types /draft. Never writes to JIRA.'
+description: 'Turn any story or requirements the user posts (rough notes, detailed requirements, a ready draft, or an existing JIRA issue) into a draft that follows the story conventions, grounded in JIRA, the code and screenshots, with numbered open questions underneath. Small drafts stay in chat; several stories, big drafts or an explicit request go to a file in test 1/drafts/stories. Use when the user posts a story or requirements, asks to analyse, review, check or draft a story, asks for questions only on a story, asks to save a draft to a file, or types /draft. Never writes to JIRA.'
 argument-hint: '[requirements, a draft, or an issue key] [questions only] [to a file]'
 ---
 
@@ -33,7 +33,7 @@ argument-hint: '[requirements, a draft, or an issue key] [questions only] [to a 
 
 ## Chat or file
 In this order:
-1. **Several stories** → a file, always: a named multi-story file `test 1/drafts/<topic>-stories.md`, one `## Story N — <title>` block per story in the format [`/syncdraft`](../syncdraft/SKILL.md) reads.
+1. **Several stories** → a file, always: a named multi-story file `test 1/drafts/stories/<topic>-stories.md`, one `## Story N — <title>` block per story in the format [`/syncdraft`](../syncdraft/SKILL.md) reads.
 2. **The user asks for a file** → a file.
 3. **A big draft** → a file: more than **8 acceptance criteria** bullets, a description over **40 lines**, or a Technical Details section with a code or data-mapping block.
 4. **Otherwise** → chat only.
@@ -42,7 +42,7 @@ Once a story is in a file, later rounds update that file, even if the draft gets
 
 **Which file:**
 - A story that already has a draft file (a named `KEY-….md` copy, or a block in a multi-story file) → update that file. If it's synced with JIRA, check it with `/syncdraft` first, since the user also edits stories in JIRA.
-- Otherwise a single story goes to `test 1/drafts/item.md`, reused for whichever story is current. Overwrite it without keeping a backup copy, and say so when it held a different story, in case the user had unfinished edits there.
+- Otherwise a single story goes to `test 1/drafts/stories/item.md`, reused for whichever story is current. Overwrite it without keeping a backup copy, and say so when it held a different story, in case the user had unfinished edits there.
 
 **In the file**, open questions go in the story's `*Open questions*` list (`- **Q:** …`), the format `/syncdraft` reads.
 
