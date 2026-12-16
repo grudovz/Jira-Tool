@@ -33,7 +33,7 @@ Same as `/releasenotes`: the ALP IL components are `PRODUCTS["ALP IL"]` in [prod
    - **Condensed metadata line** — `<Issue Type> | <Status> | <Assignee> | <Epic Link> | <Component>`, values only, pipe-separated, same field sources as `/fetch` (Status will always read "on staging" here, since that's the filter)
    - **Description** — `issue.fields.description`, in full, only if set
    - **Comments** — `issue.fields.comment.comments`, each as author + body, reverse chronological order (newest first), only if any
-   - **Attachments** — filenames from `issue.fields.attachment`, only if any
+   - **Attachments** — filenames from `issue.fields.attachment`, only if any. Unlike `/fetch` and `/fetchbacklog`, attachments are not downloaded or registered as links: a run usually covers many issues, so it isn't worth the extra JIRA calls and the clutter in the artifacts panel
    - Omit empty fields/segments/sections entirely — no placeholder text, same rule as `/fetch`
    - Description and comment bodies are JIRA wiki markup, not Markdown — convert each through `jira_markup.to_markdown()` (see [jira_markup.py](../../../test%201/jira_markup.py)) before displaying, and render the result as real Markdown (bold, bullet lists, links) directly in the chat response. Never show the raw JIRA markup literally and never wrap it in a code fence.
 

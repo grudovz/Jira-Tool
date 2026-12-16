@@ -57,13 +57,13 @@ The gateway source is read-only; use `git grep <pattern> origin/staging` and `gi
 2. Where each one ends up in the gateway's response: grep the NLT field name in `src/services` and `src/interfaces` (excluding `src/generated`).
 3. If the user asks what the UI shows, grep that response property in the client (`Desktop/projects/BC/trsc.service-center-client`, same `origin/staging` rule).
 4. Compare with the live sample: fields NLT has but the gateway doesn't request, fields requested but empty in practice, and mismatches in names or formats.
-Report mappings as data mappings (NLT path → gateway/UI field), in JSON-like form when it's going into a story's Technical Details. Don't recommend which files or functions to change (see [Code-grounding scope](../../../CLAUDE.md#story-writing-conventions)).
+Report mappings as data mappings (NLT path → gateway/UI field), in JSON-like form when it's going into a story's Technical Details. Don't recommend which files or functions to change (see [Code-grounding scope](../../docs/story-conventions.md)).
 
 ## Output
 Answer in chat:
 - **Short answer** first: available or not, and where.
 - **Field paths** as a table (information → path).
 - **Live sample** per tour operator: filled / empty `""` / `null`. Say how many offers and operators were sampled; a small sample shows the field works, not that it's always filled.
-- **Points for the story**: empty strings vs `null`, fields that differ between operators, malformed data, package vs hotel differences. These feed the [Completeness lens](../../../CLAUDE.md#completeness-lens-used-by-analyse-and-by-any-ad-hoccollaborative-story-drafting) (missing-data handling).
+- **Points for the story**: empty strings vs `null`, fields that differ between operators, malformed data, package vs hotel differences. These feed the [Completeness lens](../../docs/story-conventions.md#completeness-lens-used-by-analyse-and-by-any-ad-hoccollaborative-story-drafting) (missing-data handling).
 - **Queries used**, with variables.
 - Schema facts you didn't confirm live (e.g. a booking-only route) are marked as not tested.

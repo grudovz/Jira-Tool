@@ -14,7 +14,7 @@ argument-hint: '[optional: a ready draft, with any issue:/epic:/component:/point
 Create only after the user has explicitly said go or asked for it — never from a half-agreed draft. The user's go is the confirmation: state the fields and create in the same turn, pausing only if the epic or component is unclear.
 
 ## From a ready draft
-A ready draft (as opposed to high-level requirements we draft together) is analysed and revised before it is created — the rule is in [CLAUDE.md](../../../CLAUDE.md#story-writing-conventions): run `/analyse` on it, show the revised draft in chat only (never a file), and create after the user's go. If the user says to create it as is, skip the analysis.
+A ready draft (as opposed to high-level requirements we draft together) is analysed and revised before it is created — the rule is in [CLAUDE.md](../../../CLAUDE.md#story-writing): run `/analyse` on it, show the revised draft in chat only (never a file), and create after the user's go. If the user says to create it as is, skip the analysis.
 
 The user gives the story fields as plain lines before the description, which you read yourself (there is no parser):
 ```
