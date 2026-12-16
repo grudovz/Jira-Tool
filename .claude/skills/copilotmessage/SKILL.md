@@ -34,7 +34,7 @@ General rules:
 - Don't invent facts. Every claim must come from the story, the comments or the code already looked at in this session.
 
 ## Procedure
-1. **Gather the content**: from the user's request, the stories involved (fetch them with `get_issue` if they haven't been seen in this session) and the conversation so far.
+1. **Gather the content**: from the user's request, the stories involved (show them with `python jira_view.py show <KEY>` if they haven't been seen in this session) and the conversation so far.
 2. **Draft the messages in chat first**, rendered as real Markdown with a `---` between messages, each labelled with its type and destination. List any assumption (e.g. a derived question). Wait for the user's approval or edits; don't write the file before that.
 3. **Write `test 1/drafts/copilot-message.md`** (fixed filename, gitignored, overwritten each time) with the structure in "File structure" below. If the file exists, read it first: keep its `History` and extend it, and keep an unchanged, already sent message marked `already sent, do not resend`. Keep at most the 3 most recent already sent messages (their `Request` entries, their `Messages` sections and their `History` lines) and drop older ones; messages still to send are always kept, and a replaced message loses its old version.
 4. **Register the file** via `add_artifact_or_reference` (`type: 'file'`, `isArtifact: true`) pointing at it.

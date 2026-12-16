@@ -33,6 +33,6 @@ python draft_sync.py <check|pull|push|create|ack> "drafts/stories/<file>.md" [--
 - **Which story:** the key is never guessed or remembered. It comes from the heading, the file name or `--key`, and a file-name key and `--key` must agree. A file is only written to a story it has been synced with before: the first time (state "differs") show the diff, check that story and key are right, and only then use `--force`. Every write line shows JIRA's current title, so read it.
 - Conflicts are never merged automatically: show both diffs, let the user decide, and only then use `--force` (the other side's edit is overwritten).
 - Use `--only` to limit the stories, by key or by story number.
-- Don't write conversion or push scripts by hand. If the helper can't do something, extend `draft_sync.py` and its tests in `tests/test_draft_sync.py` (JIRA is faked there) instead of working around it.
+- Don't write conversion or push scripts by hand. If the helper can't do something, extend `draft_sync.py` and its tests in `tests/test_draft_sync.py` (JIRA is faked there) instead of working around it. A story with no draft file is edited with `jira_edit.py replace` instead (see CLAUDE.md).
 - Read only the part of a draft you are editing (Read with offset and limit): `check` already says what changed, so re-reading a whole draft file wastes tokens.
 - Keep the file and JIRA identical in text, including answers in the `**A:**` lines.

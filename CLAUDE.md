@@ -27,10 +27,20 @@ When a message that posts a JIRA comment or updates an issue's description or fi
 ## Sharing passwords
 Standing rule: never put a password, API key, token or other credential into anything other people read: a JIRA issue or comment, a `/copilotmessage` draft, a story, a draft file, or chat text meant to be forwarded. Share it as a one-time Yopass link made with `/sharesecret` instead, without waiting to be asked. Making the link is approved in advance: the secret is encrypted locally and only the encrypted text goes to the Yopass server. Prefer secrets already in `test 1/.env` (`--env NAME`), so their values never appear in the chat.
 
+## Everyday helpers
+Use these instead of writing a one-off script (run from `test 1`):
+- **Showing issues**, in plain chat too: `python jira_view.py show KEY …` (`list --jql` for several, `search` for `/search`'s table), in the format `/fetch` documents.
+- **Changing a story's live text** when it has no draft file (draft files go through `/syncdraft`): `python jira_edit.py raw KEY` for the exact current text, then `replace KEY <edits file>` for the dry run with its diff, and the same command with `--apply --expect <hash>` after the user's go. **Who edited a story, and when:** `python jira_edit.py changelog KEY`.
+- **Before every push:** `python pre_push.py`. Push only after it prints `PRE-PUSH OK`; it never pushes itself. It only knows the values in `test 1/.env`, so still read the outgoing diff for other internal names, IDs or links.
+
 ## Files
 ```
 test 1/
-  jira_client.py       — JIRA API wrapper; don't refactor without asking.
+  jira_client.py       — JIRA API wrapper.
+  jira_view.py, jira_edit.py, pre_push.py
+                       — the everyday helpers above.
+                         jira_client.py and these three are core files: don't refactor them without asking first;
+                         change only what a task needs, together with their tests.
   epic_aliases.py      — EPIC_ALIASES dict (editable) + resolve_epic_alias (off-limits); the `bug fixing` / `general maintenance` keys change every PI.
   products.py          — the products and their TRSC components (see Products).
   jira_markup.py       — JIRA wiki markup to Markdown, for display.
@@ -45,7 +55,6 @@ test 1/
   analysis-context/, attachment_cache/
                        — gitignored: screenshots for /draft, cached JIRA attachments.
   tests/               — unit tests (see Testing conventions).
-  main.py              — legacy CLI, kept for reference.
 ```
 
 ## Architecture rules

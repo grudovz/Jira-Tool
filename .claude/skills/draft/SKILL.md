@@ -14,7 +14,7 @@ argument-hint: '[requirements, a draft, or an issue key] [questions only] [to a 
 
 ## Sources
 1. **The user's input**, the most recent unless they point at something earlier. Explicit text or instructions given with the request win (e.g. "use this version instead: ..."). If it's unclear which content is meant, ask.
-2. **JIRA**, when an issue key is given or already being discussed: summary, description and comments via `get_issue` in [jira_client.py](../../../test%201/jira_client.py). The input may be requirements that aren't in JIRA yet; don't mention a missing key.
+2. **JIRA**, when an issue key is given or already being discussed: summary, description and comments with `python jira_view.py show <KEY>` ([jira_view.py](../../../test%201/jira_view.py)); when the revision has to start from the exact wiki text, `python jira_edit.py raw <KEY>`. The input may be requirements that aren't in JIRA yet; don't mention a missing key.
 3. **Product**: ALP IL when the user says so or the issue has an ALP IL component (`product_of(issue)` in [products.py](../../../test%201/products.py)); otherwise Bistro Connect (see [Products](../../../CLAUDE.md#products)). For ALP IL, skip the code and the conventions marked *(Bistro Connect only)*.
 4. **Code** (Bistro Connect only): the `trsc-client` and `trsc-gateway` folders, available when [jira-story-tool.code-workspace](../../../jira-story-tool.code-workspace) is open. Use them only to check that the requirement is feasible and to surface a technical limitation or dependency the story doesn't address, per the [Code-grounding scope](../../docs/story-conventions.md). If the workspace isn't open, carry on without it and don't mention it.
 5. **Screenshots** in `test 1/analysis-context/<feature>/current/` (the UI today) and `.../reference/` (the target design), if present; view them. Don't mention it when there are none. For the offer emails (Kompakt, Kompakt Extra, Detail), look at the real emails with [`/emailpreview`](../emailpreview/SKILL.md) instead of waiting for screenshots. For what NLT can return, use [`/nlt`](../nlt/SKILL.md).
@@ -55,5 +55,5 @@ Once a story is in a file, later rounds update that file, even if the draft gets
 - Don't end by suggesting other skills; the user knows them.
 
 ## Notes
-- Never writes to JIRA and doesn't change `jira_client.py`; it only reads with `get_issue`.
+- Never writes to JIRA; it only reads (`jira_view.py show`, `jira_edit.py raw`).
 - `test 1/drafts/` is gitignored scratch.

@@ -12,36 +12,24 @@ argument-hint: '[issue-key]'
 - A single, known issue key is given (full or shorthand) alongside other wording — for searching by keyword, assignee, or status instead of a specific key, that's a separate `/search` skill, not this one
 
 ## Procedure
-1. **Resolve the issue key**: accept a full key (e.g. `TRSC-2294`) or shorthand digits (e.g. `2294`, prefixed with `DEFAULT_PROJECT` from [jira_client.py](../../../test%201/jira_client.py) to form `TRSC-2294`). Never guess — ask if no key is given.
-2. **Fetch the issue** with `get_issue` in [jira_client.py](../../../test%201/jira_client.py):
+1. **Resolve the issue key**: a full key (e.g. `TRSC-2294`) or shorthand digits (e.g. `2294`; the helper prefixes `DEFAULT_PROJECT` from [jira_client.py](../../../test%201/jira_client.py)). Never guess — ask if no key is given.
+2. **Show it** with [jira_view.py](../../../test%201/jira_view.py), and relay its Markdown in chat as is, apart from the `CACHED` lines at the end:
    ```
-   python -c "from jira_client import get_issue; i = get_issue('<KEY>'); ..."
+   python jira_view.py show <KEY> --cache
    ```
-3. **Display in chat** (read the fields directly off the returned issue object — no invented values):
-   - **Key, Summary** — Key as a hyperlink (`[<KEY>](<link>)`, where `<link>` is `issue_url(<KEY>)` from [jira_client.py](../../../test%201/jira_client.py) — print it from the script, never type the URL by hand), then `issue.fields.summary` (always shown — never empty)
-   - **Condensed metadata line** — Issue Type, Status, Assignee, Epic Link, and Component on a single line, **values only, no field labels**, pipe-separated, in this fixed order:
-     `<Issue Type> | <Status> | <Assignee> | <Epic Link> | <Component>`
-     - Issue Type — `issue.fields.issuetype.name` (always present)
-     - Status — resolved *only* to its internal status using the mapping table in [CLAUDE.md](../../../CLAUDE.md) (e.g. "on staging", not "In Test"); if `issue.fields.status.name` isn't in that table, show the raw JIRA status name instead and flag it as unmapped — don't guess a mapping (always present)
-     - Assignee — `issue.fields.assignee.displayName`, only if set
-     - Epic Link — `issue.fields.customfield_10006`, only if set
-     - Component(s) — `[c.name for c in issue.fields.components]` joined by comma, only if non-empty
-     - If Assignee/Epic Link/Component is empty, drop that segment from the line entirely (per the empty-field rule below) rather than leaving a blank/placeholder (an accepted trade-off for a shorter, dictation-friendly line).
-   - **Description** — `issue.fields.description`, in full, only if set
-   - **Comments** — `issue.fields.comment.comments`, each as author (`.author.displayName`) + body (`.body`), in reverse chronological order (newest first), only if there's at least one
-   - **Attachments** — filenames from `issue.fields.attachment`, only if there's at least one
-   - Description and comment bodies are JIRA wiki markup, not Markdown — convert each through `jira_markup.to_markdown()` (see [jira_markup.py](../../../test%201/jira_markup.py)) before displaying, and render the result as real Markdown (bold, bullet lists, links) directly in the chat response. Never show the raw JIRA markup literally and never wrap it in a code fence.
-4. **If there are any attachments**, cache them locally and register each as a clickable link — see [Attachment caching](#attachment-caching) below.
-5. **Do not show** Reporter, Priority, Created/Updated dates, or Story Points by default — only fetch and display these if the user explicitly asks for them in that request.
-6. **Omit empty fields entirely** — if a field has no value (no assignee, no epic link, no components, no description, no comments, no attachments), don't include that section/line (or segment, for the condensed metadata line) in the response at all. No placeholder text ("Unassigned", "No comments", "None", etc.) — the section is simply absent for that item. This applies to every field except Key, Summary, Issue Type, and Status, which are always present on a JIRA issue and always shown.
+3. **Register the attachments**: each `CACHED` line is `CACHED<TAB><label><TAB><file URI>` for a file `--cache` downloaded to `attachment_cache/` (files cached before are not downloaded again). Register each via `add_artifact_or_reference`: `type: 'file'`, `isArtifact: false` (cached JIRA content, a reference, not an artifact), `label` and `uri` from the line. This is a clickable-link registration only — never inline-render the image in chat (Markdown image embeds render too small in this host). No attachments → no `CACHED` lines, nothing to do or mention.
+4. **Do not show** Reporter, Priority, Created/Updated dates, or Story Points by default — only fetch and display these if the user explicitly asks for them in that request.
 
-## Attachment caching
-Used by this skill and by `/fetchbacklog` (not by `/fetchstaging`, see its skill). For each issue displayed that has at least one attachment:
-- Download and cache them via `cache_attachments(issue)` in [attachment_helper.py](../../../test%201/attachment_helper.py) — pass the already-fetched `issue` object (from `get_issue`/`search_issues`), no extra JIRA round-trip needed. Returns a list of `{"filename", "path"}` dicts, skipping any file already cached locally from a previous run.
-- Register each cached file via `add_artifact_or_reference`: `type: 'file'`, `isArtifact: false` (it's cached external JIRA content, not something this session produced — a reference, not an artifact), `label: "<KEY> attachment: <filename>"`, `uri`/`link` set to the absolute `file://` path returned by the helper.
-- This is a clickable-link registration only — never attempt to inline-render the image in chat (Markdown image embeds render too small in this host).
-- No attachments on an issue → skip this entirely for that issue, don't mention it.
+## What `jira_view.py` prints
+These are the display rules; the helper implements them, so change [jira_view.py](../../../test%201/jira_view.py) and its tests together with them. `/fetchstaging` and `/fetchbacklog` use the same format.
+- **Key and summary** — the key linked with `issue_url(<KEY>)`, then the summary.
+- **Condensed metadata line** — values only, no field labels, pipe-separated, in this fixed order: `<Issue Type> | <Status> | <Assignee> | <Epic Link> | <Component(s)>`.
+  - Status is the internal status from the mapping table in [CLAUDE.md](../../../CLAUDE.md) (e.g. "on staging", not "In Test"). A status not in the table shows its raw JIRA name with "(unmapped)"; don't guess a mapping.
+  - An empty Assignee, Epic Link or Component segment is dropped rather than left blank (an accepted trade-off for a shorter, dictation-friendly line).
+- **Description** in full, **Comments** newest first (author, then body), **Attachments** by filename.
+- Description and comments are converted from JIRA wiki markup to Markdown with `jira_markup.to_markdown()`. Never show raw JIRA markup or wrap it in a code fence.
+- **Empty fields are left out entirely** — no "Unassigned", "No comments" or similar placeholders. Key, Summary, Issue Type and Status are always present.
 
 ## Notes
-- Purely read-only against JIRA — only ever calls `get_issue`; never updates, comments on, or transitions the issue. Downloading attachments to the local cache is the one side effect (see step 4).
+- Purely read-only against JIRA. Downloading attachments to the local cache is the one side effect.
 - `attachment_helper.py` may be changed, but keep it a thin wrapper.

@@ -12,25 +12,19 @@ argument-hint: '[ALP IL]'
 - `"fetch staging ALP IL"` scopes to ALP IL components only (see Product scope below); otherwise ALP IL is excluded
 
 ## Product scope
-Same as `/releasenotes`: the ALP IL components are `PRODUCTS["ALP IL"]` in [products.py](../../../test%201/products.py), turned into JQL with `component_clause`:
-- **Default scope** (no product named in the request): exclude ALP IL — `component_clause("ALP IL", exclude=True)`.
-- **`ALP IL` named explicitly** in the request: scope to ALP IL only — `component_clause("ALP IL")`.
+Same as `/releasenotes`: the ALP IL components are `PRODUCTS["ALP IL"]` in [products.py](../../../test%201/products.py), which `jira_view.py` turns into JQL:
+- **Default scope** (no product named in the request): exclude ALP IL — `--exclude-product "ALP IL"`.
+- **`ALP IL` named explicitly** in the request: scope to ALP IL only — `--product "ALP IL"`.
 
 ## Procedure
-1. **Build the JQL** and run it with `search_issues` in [jira_client.py](../../../test%201/jira_client.py):
+1. **List the issues** with [jira_view.py](../../../test%201/jira_view.py), and relay its Markdown in chat as is:
    ```
-   'project = TRSC AND status = "In Test" AND sprint in openSprints() AND ' + component_clause('ALP IL', exclude=True)
+   python jira_view.py list --jql 'project = TRSC AND status = "In Test" AND sprint in openSprints()' --exclude-product "ALP IL"
    ```
-   (drop `exclude=True` when ALP IL scope was requested)
-   ```
-   python -c "from jira_client import search_issues; from products import component_clause; issues = search_issues(<JQL>, max_results=200); ..."
-   ```
-   `search_issues` fetches full fields by default (no `fields=` restriction), so `description`, `comment`, and `attachment` are already present on each result — no per-issue re-fetch needed.
-2. **Zero matches** → say so plainly, not as an error.
-3. **Display each matched issue**, one after another, exactly as [`/fetch`](../fetch/SKILL.md) does (its steps 3, 5 and 6: linked key and summary, the condensed metadata line, description, comments newest first, attachments, empty fields left out, wiki markup converted to Markdown). Two differences:
-   - Status always reads "on staging", since that's the filter.
-   - Attachments are listed by filename only, not downloaded or registered as links: a run usually covers many issues, so it isn't worth the extra JIRA calls and the clutter in the artifacts panel.
+   (`--product "ALP IL"` instead when ALP IL scope was requested)
+   It prints each issue in `/fetch`'s format (see [What jira_view.py prints](../fetch/SKILL.md#what-jira_viewpy-prints)); status always reads "on staging" here, since that's the filter. Zero matches print "No issues match.": say so plainly, not as an error.
+2. **No `--cache`**: attachments are listed by filename only, not downloaded or registered as links. A run usually covers many issues, so it isn't worth the extra JIRA calls and the clutter in the artifacts panel.
 
 ## Notes
-- Read-only — only ever calls `search_issues`; never updates, comments on, or transitions any issue.
+- Read-only — it only reads, through `jira_view.py`; never updates, comments on, or transitions any issue.
 

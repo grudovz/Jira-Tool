@@ -74,4 +74,4 @@ Tested in version: <version>
 - Never invent or silently correct field values — surface anything that looks wrong and let the user decide.
 - **Exception**: don't flag the description's first line repeating the summary verbatim. The user does this deliberately for simple stories — it's a known convention, not a duplication artifact.
 - `epic_aliases.py`: edit the `EPIC_ALIASES` dict directly for new epic name → key pairs; `resolve_epic_alias` itself is off-limits.
-- Updating existing stories from a draft file is `/syncdraft`; other description edits are done ad hoc with `update_issue`; `/comment` adds comments.
+- Updating existing stories from a draft file is `/syncdraft`; other description edits use `jira_edit.py replace` (dry run first, see CLAUDE.md); `/comment` adds comments.
