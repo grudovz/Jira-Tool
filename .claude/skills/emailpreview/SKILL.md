@@ -1,6 +1,6 @@
 ---
 name: emailpreview
-description: 'Render the real Bistro Connect offer emails (templates Kompakt, Kompakt Extra, Detail) from staging and open them in the browser, so a story, analysis or prototype about the email templates is based on what the emails actually look like instead of a screenshot. Uses the gateway preview route, which asks the Mail service to render real staging offers; nothing is sent. Use when the user asks to see, check or change an email template, or types /emailpreview; other skills (/analyse, /prototype, /draft) use it whenever a story touches the email templates.'
+description: 'Render the real Bistro Connect offer emails (templates Kompakt, Kompakt Extra, Detail) from staging and open them in the browser, so a story, analysis or prototype about the email templates is based on what the emails actually look like instead of a screenshot. Uses the gateway preview route, which asks the Mail service to render real staging offers; nothing is sent. Use when the user asks to see, check or change an email template, or types /emailpreview; other skills (/draft, /prototype) use it whenever a story touches the email templates.'
 argument-hint: '[template: compact | compactextra | detailed] [number of offers or offer IDs]'
 ---
 
@@ -9,7 +9,7 @@ argument-hint: '[template: compact | compactextra | detailed] [number of offers 
 ## When to Use
 - A story, analysis or prototype is about the content or layout of the offer emails: new fields, new buttons, changed wording, a different number of offers. Look at the real email first, before asking the user for a screenshot.
 - The user asks "what does the email look like with 6 offers", "show me the Detail template", or types `/emailpreview`.
-- Other skills point here: `/analyse` and `/draft` (to check the story against the real email), `/prototype` (to base the mockup on the real email HTML), `/tester` (to see the email an AC refers to).
+- Other skills point here: `/draft` (to check the story against the real email), `/prototype` (to base the mockup on the real email HTML), `/tester` (to see the email an AC refers to).
 
 ## What this is
 The gateway route `POST customer/preview` asks the external Mail service to render a template for real offers on staging and returns the HTML. The helper [email_preview.mjs](../../../test%201/email_preview.mjs) calls it for the three templates, with a chosen number of offers, and saves one HTML file per template and offer count. Nothing is sent, and no customer, offer or agent data is created or changed.

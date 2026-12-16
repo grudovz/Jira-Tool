@@ -1,6 +1,6 @@
 # Story Writing Conventions
 
-Team conventions for what a well-formed story should contain, beyond what JIRA structurally requires. This file is the single source of truth for them. `/analyse` checks input against them, `/draft` and `/create` apply them, `/prototype` and `/nlt` refer to them, and so does drafting or revising a story in plain chat without a skill (see "Story writing" in [CLAUDE.md](../../CLAUDE.md#story-writing)). Add new conventions here rather than duplicating them into a skill file or `CLAUDE.md`.
+Team conventions for what a well-formed story should contain, beyond what JIRA structurally requires. This file is the single source of truth for them. `/draft` checks input against them and applies them, `/create` applies them, `/prototype` and `/nlt` refer to them, and so does revising a story without a skill (see "Story writing" in [CLAUDE.md](../../CLAUDE.md#story-writing)). Add new conventions here rather than duplicating them into a skill file or `CLAUDE.md`.
 
 Sections marked *(Bistro Connect only)* apply only to Bistro Connect stories; everything else applies to both products (see [Products](../../CLAUDE.md#products)). When adding a new convention, mark it if it's Bistro-specific.
 
@@ -34,8 +34,8 @@ The application has four notification types: **success**, **info**, **warning**,
 ## Guide tour conventions *(Bistro Connect only)*
 When a story adds a guided-tour step for a new feature/addition, add it both as a new standalone sub-guide (so it's shown to every agent, including those who already completed the existing tour) and as a step within the existing relevant guided tour (for agents going through it for the first time) — both following the same "shown once" behaviour as the rest of these tours. This is the pattern used for the YouTube feature and for Bosys integration: Onboarding wizard updates for Angebot page.
 
-## Completeness lens (used by `/analyse`, and by any ad-hoc/collaborative story drafting)
-Apply this whenever drafting or analysing a story or requirements — not just when `/analyse` is explicitly invoked. When collaboratively drafting a story from raw input, run the draft through this list before presenting it, and fold any genuine gap found in alongside the other open questions/assumptions already being flagged — don't silently finalize a draft that has an unaddressed gap here.
+## Completeness lens
+Apply this whenever drafting, reviewing or revising a story or requirements. Run the draft through this list before presenting it, and fold any genuine gap found in alongside the other open questions/assumptions already being flagged — don't silently finalize a draft that has an unaddressed gap here.
 Consider whether the following have been addressed:
 - User flow, including error handling and edge cases
 - Discoverability of the feature
@@ -46,7 +46,7 @@ Consider whether the following have been addressed:
 - Completeness of examples — when a trigger condition, request payload, or data mapping is specified via one representative example (a single direction of interaction, a single field/parameter), check whether that example generalizes to the full realistic range (other directions, additional/combined parameters) or whether it actually is the complete rule — don't let an illustrative example silently stand in for the general case.
 - Scope/ownership level of new data or settings — when a story introduces a new data association or setting (e.g. "link X to Y"), check whether the entity it's keyed against (agent, agency, office, hotel, etc.) is stated explicitly rather than left implicit. Skip this when the scope is genuinely unambiguous from context (e.g. a clearly personal, single-user draft).
 
-## Code-grounding scope (used by `/analyse` and `/draft`) *(Bistro Connect only)*
+## Code-grounding scope (used by `/draft`) *(Bistro Connect only)*
 The client/gateway code is Bistro Connect's, so this applies to Bistro Connect stories only; ALP IL stories get no code grounding until their repositories are added. When the client/gateway code is available (multi-root workspace open), use it only to:
 - Verify whether the business/functional requirements as written are technically feasible against the current architecture/data model.
 - Surface a technical limitation or dependency relevant to the story that the story doesn't already address (e.g. upstream data not yet available from an external system).
@@ -55,6 +55,6 @@ Never use code to produce implementation-level recommendations — which files, 
 
 ## Notes
 - When the user mentions a new convention, add it here as a bullet in the relevant section.
-- `/analyse` flags gaps against this list in its feedback — except missing optional sections (Background, Technical Details), which are never flagged since they're optional by design. `/draft` applies this list when assembling content but never invents details to satisfy it — a gap that can't be filled from the actual source should surface as feedback, not fabricated text.
-- Ad-hoc collaborative drafting (not through `/analyse`/`/draft`) applies the same list before presenting a draft, surfacing real gaps as open questions rather than fabricating an answer — same rule as `/draft`.
+- `/draft` applies this list and flags gaps against it as open questions — except missing optional sections (Background, Technical Details), which are never flagged since they're optional by design. It never invents details to satisfy a convention — a gap that can't be filled from the actual source becomes an open question, not fabricated text.
+- Revising a story outside `/draft` applies the same list, surfacing real gaps as open questions rather than fabricating an answer.
 - **Folding a gap directly into content vs. flagging it as a question**: fold it in only when the fix is mechanical/non-judgment — applying an already-established convention or an existing fallback pattern used elsewhere in the codebase/stories. Anything that actually requires a decision (exact wording, event granularity, scope) must stay an explicit open question instead, even if a plausible-looking default exists. Stay conservative here — a silently-folded assumption that turns out wrong is worse than an extra question, so bias toward flagging over guessing.

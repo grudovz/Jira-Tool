@@ -10,7 +10,7 @@ The team works on two products, both in the TRSC JIRA project, told apart by com
 
 ## Skills
 Day-to-day work happens in VS Code chat (Claude or Copilot), which calls `jira_client.py` through terminal one-liners or small temp scripts; there is no UI. Reusable steps are skills in `.claude/skills/<name>/SKILL.md`, and each skill's description says when to use it:
-- **Stories:** [`/analyse`](.claude/skills/analyse/SKILL.md), [`/draft`](.claude/skills/draft/SKILL.md), [`/create`](.claude/skills/create/SKILL.md), [`/syncdraft`](.claude/skills/syncdraft/SKILL.md), [`/comment`](.claude/skills/comment/SKILL.md)
+- **Stories:** [`/draft`](.claude/skills/draft/SKILL.md), [`/create`](.claude/skills/create/SKILL.md), [`/syncdraft`](.claude/skills/syncdraft/SKILL.md), [`/comment`](.claude/skills/comment/SKILL.md)
 - **Reading JIRA:** [`/fetch`](.claude/skills/fetch/SKILL.md), [`/search`](.claude/skills/search/SKILL.md), [`/fetchstaging`](.claude/skills/fetchstaging/SKILL.md), [`/fetchbacklog`](.claude/skills/fetchbacklog/SKILL.md), [`/fetchmentions`](.claude/skills/fetchmentions/SKILL.md)
 - **Recurring:** [`/releasenotes`](.claude/skills/releasenotes/SKILL.md), [`/exportsprintreview`](.claude/skills/exportsprintreview/SKILL.md)
 - **PI planning:** [`/createobjectives`](.claude/skills/createobjectives/SKILL.md), [`/createrisks`](.claude/skills/createrisks/SKILL.md), [`/systemdemo`](.claude/skills/systemdemo/SKILL.md)
@@ -18,8 +18,8 @@ Day-to-day work happens in VS Code chat (Claude or Copilot), which calls `jira_c
 - **Other:** [`/copilotmessage`](.claude/skills/copilotmessage/SKILL.md), [`/sharesecret`](.claude/skills/sharesecret/SKILL.md)
 
 ## Story writing
-The team's story conventions (description structure, acceptance criteria, terminology, the completeness lens, code-grounding scope, and the Bistro-only conventions) are in [.claude/docs/story-conventions.md](.claude/docs/story-conventions.md). Read that file before drafting, analysing, revising or creating a story, also when drafting in plain chat without a skill. Add new conventions there.
-- **A ready draft story pasted by the user** (as opposed to high-level requirements for me to draft from) is always analysed with `/analyse` first, without being asked, and the revised draft is shown in chat only — never written to `item.md` or another file — before the usual explicit go and `/create`. The user gives the fields as plain lines (`issue:`, `epic:`/`feature:`, `component:`, `points:`) before the description; read them directly. If the user says to create it as is, skip the analysis. Drafting from high-level requirements (in chat, or in a separate file when asked) works as before.
+The team's story conventions (description structure, acceptance criteria, terminology, the completeness lens, code-grounding scope, and the Bistro-only conventions) are in [.claude/docs/story-conventions.md](.claude/docs/story-conventions.md). Read that file before drafting, revising or creating a story. Add new conventions there.
+- **Any story or requirements the user posts**, from rough notes to a ready draft, or an existing story to review, go through [`/draft`](.claude/skills/draft/SKILL.md) without being asked: it writes the draft, lists the open questions, and decides whether the draft stays in chat or goes to a file. Creating it is a separate step after the user's go: `/create`, or `/syncdraft create` for a file. If the user says to create a posted draft as is, go straight to `/create`.
 
 ## Attachment handling
 When a message that posts a JIRA comment or updates an issue's description or fields includes pasted images (through `/comment`, or a plain "add a comment" / "update this issue" request), attach every image to that issue with `attach_file(issue_key, path)` from [jira_client.py](test%201/jira_client.py), passing the image's path as is. Standing approval, no need to ask. This doesn't apply to `/create` (it has its own `attachments` parameter) or `/draft` (never touches JIRA). No pasted image: nothing to do, don't mention it.
@@ -42,7 +42,7 @@ test 1/
   drafts/              — gitignored scratch for drafts and skill output; each skill names its own file or subfolder.
   temp/                — gitignored scratch for large fetch/search output; never use the project root or drafts/ for it.
   analysis-context/, attachment_cache/
-                       — gitignored: screenshots for /analyse, cached JIRA attachments.
+                       — gitignored: screenshots for /draft, cached JIRA attachments.
   tests/               — unit tests (see Testing conventions).
   main.py              — legacy CLI, kept for reference.
 ```

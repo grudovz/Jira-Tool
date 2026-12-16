@@ -1,6 +1,6 @@
 ---
 name: create
-description: 'Create a new JIRA issue (story, bug, task) via jira_client.py from the story agreed with the user in chat or in a reviewed draft file, once they say go. A ready draft the user pastes is analysed for gaps and revised in chat first. Use when the user asks to create, raise or log an issue, says go on a drafted story, or types /create.'
+description: 'Create a new JIRA issue (story, bug, task) via jira_client.py from the story agreed with the user in chat or in a reviewed draft file, once they say go. A story the user posts goes through /draft first, unless they say to create it as is. Use when the user asks to create, raise or log an issue, says go on a drafted story, or types /create.'
 argument-hint: '[optional: a ready draft, with any issue:/epic:/component:/points: lines]'
 ---
 
@@ -8,14 +8,12 @@ argument-hint: '[optional: a ready draft, with any issue:/epic:/component:/point
 
 ## When to Use
 - The user asks to create/raise/log a story, bug or task — usually right after we drafted it together (in chat or in a draft file under `test 1/drafts/`) and they say "go".
-- The user pastes a ready draft and asks to create it — follow "From a ready draft" first.
+- The user posts a story and asks to create it: it goes through [`/draft`](../draft/SKILL.md) first (rule in [CLAUDE.md](../../../CLAUDE.md#story-writing)), and is created after the user's go on the result. If they say to create it as is, create it straight away.
 
 ## Mode
 Create only after the user has explicitly said go or asked for it — never from a half-agreed draft. The user's go is the confirmation: state the fields and create in the same turn, pausing only if the epic or component is unclear.
 
-## From a ready draft
-A ready draft (as opposed to high-level requirements we draft together) is analysed and revised before it is created — the rule is in [CLAUDE.md](../../../CLAUDE.md#story-writing): run `/analyse` on it, show the revised draft in chat only (never a file), and create after the user's go. If the user says to create it as is, skip the analysis.
-
+## Story fields
 The user gives the story fields as plain lines before the description, which you read yourself (there is no parser):
 ```
 <summary>

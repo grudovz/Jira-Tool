@@ -8,7 +8,7 @@ argument-hint: '[field, object or request to look up] [offer ID, optional]'
 
 ## When to Use
 - A proposed change or new field needs data from NLT and the mapping can't be read from the code: "is the tour operator's address available?", "what does NLT have about accommodations?", "what comes back in the offer check?", "check this mapping".
-- Typically while drafting or analysing a Bistro Connect story (`/analyse`, `/draft`), or when another session has open questions about NLT data.
+- Typically while drafting or reviewing a Bistro Connect story (`/draft`), or when another session has open questions about NLT data.
 
 ## Setup
 - Helper: [nlt_client.mjs](../../../test%201/nlt_client.mjs). Run it with Node and the Windows certificate store: `node --use-system-ca "test 1/nlt_client.mjs" <command>` (Python's `requests` fails on the corporate certificate chain). Unit tests: [nlt_client.test.mjs](../../../test%201/tests/nlt_client.test.mjs), `node --test "test 1/tests/nlt_client.test.mjs"`.
@@ -64,6 +64,6 @@ Answer in chat:
 - **Short answer** first: available or not, and where.
 - **Field paths** as a table (information → path).
 - **Live sample** per tour operator: filled / empty `""` / `null`. Say how many offers and operators were sampled; a small sample shows the field works, not that it's always filled.
-- **Points for the story**: empty strings vs `null`, fields that differ between operators, malformed data, package vs hotel differences. These feed the [Completeness lens](../../docs/story-conventions.md#completeness-lens-used-by-analyse-and-by-any-ad-hoccollaborative-story-drafting) (missing-data handling).
+- **Points for the story**: empty strings vs `null`, fields that differ between operators, malformed data, package vs hotel differences. These feed the [Completeness lens](../../docs/story-conventions.md#completeness-lens) (missing-data handling).
 - **Queries used**, with variables.
 - Schema facts you didn't confirm live (e.g. a booking-only route) are marked as not tested.

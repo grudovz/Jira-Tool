@@ -1,6 +1,6 @@
 ---
 name: prototype
-description: 'Build a static HTML/CSS UI prototype for a JIRA story, grounded in the real trsc-client component source (markup/classes/tokens/icons) rather than invented styling, saved under test 1/drafts/mockups/. Use when the user asks to "create a UI prototype", "mock this up", "build a prototype for this story", wants a low/medium-fidelity mockup of a feature, or types /prototype. Companion to /draft (text) and /analyse (requirements) — this is the code-grounded visual counterpart.'
+description: 'Build a static HTML/CSS UI prototype for a JIRA story, grounded in the real trsc-client component source (markup/classes/tokens/icons) rather than invented styling, saved under test 1/drafts/mockups/. Use when the user asks to "create a UI prototype", "mock this up", "build a prototype for this story", wants a low/medium-fidelity mockup of a feature, or types /prototype. Companion to /draft (the story text) — this is the code-grounded visual counterpart.'
 argument-hint: '[story key or short description of the UI to prototype]'
 ---
 
@@ -13,7 +13,7 @@ argument-hint: '[story key or short description of the UI to prototype]'
 - Exception: the offer emails (Kompakt, Kompakt Extra, Detail) are rendered by the Mail service, not by trsc-client. For a change to them, render the real emails with `/emailpreview` ([SKILL.md](../emailpreview/SKILL.md)) and build the prototype from the saved real HTML instead of from trsc-client source or a screenshot.
 
 ## Ground rule
-Never invent styling. Every color, font, class, icon, and piece of copy in the prototype should trace back to something real: the actual `trsc-client` source, the story's own text, or an existing design file (XD) — or it must be visibly flagged as a guess/placeholder. This mirrors the "don't invent, signal absence" rule already used by `/draft` and `/analyse`.
+Never invent styling. Every color, font, class, icon, and piece of copy in the prototype should trace back to something real: the actual `trsc-client` source, the story's own text, or an existing design file (XD) — or it must be visibly flagged as a guess/placeholder. This mirrors the "don't invent, signal absence" rule already used by `/draft`.
 
 ## Procedure
 1. **Scope the UI.** Identify the story key (if any) and exactly which page/component/state is being prototyped. If ambiguous (which page, which state, expanded vs. collapsed), ask rather than guessing.
@@ -47,4 +47,4 @@ Never invent styling. Every color, font, class, icon, and piece of copy in the p
 - `test 1/drafts/` (including `mockups/`) is gitignored — these are scratch/reference artifacts, not committed deliverables.
 - These prototypes are point-in-time snapshots of `trsc-client`'s source at build time — they do **not** auto-update if the real codebase changes later. Before reusing an existing prototype file as the base for a new story, re-check that the classes/components it cites still exist; don't assume it's still accurate just because it was accurate when built.
 - Token efficiency matters here: grep for the specific markup needed instead of reading whole multi-hundred-line source files, use `Edit` instead of rewriting the whole HTML file on each revision, and take targeted screenshots (only the changed region) once the base layout is settled rather than a full-page screenshot every iteration.
-- Companion to `/draft` (assembles the JIRA description text) and `/analyse` (code-grounded requirements analysis) — this is the code-grounded *visual* counterpart, for stories where a written description or an XD link alone isn't enough to align on what the UI should look like.
+- Companion to `/draft` (the code-grounded story text) — this is the code-grounded *visual* counterpart, for stories where a written description or an XD link alone isn't enough to align on what the UI should look like.

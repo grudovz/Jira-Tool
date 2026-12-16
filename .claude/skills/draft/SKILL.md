@@ -1,35 +1,59 @@
 ---
 name: draft
-description: 'Echo the current best version of a story (my latest analysis/response, your latest input, or your specific instructions — whichever applies) in chat, then write it to the scratch file test 1/drafts/item.md for dictation-friendly review/editing, and register that file so it can be opened directly from the chat/file picker rather than Explorer. Use when the user asks to "draft this", "save this to a file", or types /draft. This skill does not update JIRA.'
-argument-hint: '[optional instructions]'
+description: 'Turn any story or requirements the user posts (rough notes, detailed requirements, a ready draft, or an existing JIRA issue) into a draft that follows the story conventions, grounded in JIRA, the code and screenshots, with numbered open questions underneath. Small drafts stay in chat; several stories, big drafts or an explicit request go to a file in test 1/drafts. Use when the user posts a story or requirements, asks to analyse, review, check or draft a story, asks for questions only on a story, asks to save a draft to a file, or types /draft. Never writes to JIRA.'
+argument-hint: '[requirements, a draft, or an issue key] [questions only] [to a file]'
 ---
 
-# Draft a Story to a Scratch File
+# Draft a Story
 
 ## When to Use
-- The user wants the current story content saved to a real editor file they can open and dictate corrections into (Dragon-compatible, unlike the read-only chat transcript) — or types `/draft`
-- This is the natural next step after `/analyse`, once the user is happy with where the chat discussion has landed, but it can also be invoked on its own, driven purely by explicit instructions
-- Invoking `/draft` (or saying "save this to a file") is itself the explicit request to write the file — this skill isn't used for chat-only drafting. Ad-hoc collaborative drafting (raw input → Background/AC in chat → "go") stays chat-only and never touches this file unless the user separately asks for it.
+- The user posts a story or requirements in any form: rough notes, detailed requirements or a ready draft. There is no separate mode per form: the more the user gives, the closer the draft stays to it. This runs without being asked.
+- The user asks to analyse, review or check a story (pasted, or an issue key), or to draft it, save it to a file, or types `/draft`.
+- **Questions only:** when the user says so, typically for someone else's story in JIRA, give only the numbered open questions, no rewrite.
+- Creating the story is not part of this skill: that's `/create` after the user's go, or `/syncdraft create` for a file. If the user says to create a posted draft as is, skip this skill and go to `/create`.
 
-## Resolving the source content
-Pick exactly one, in this priority:
-1. **Explicit instructions or text given with this invocation** (e.g. "/draft use this version instead: ...") — use that verbatim.
-2. **Whichever of my last response or your last message is more recent and is the story content itself** — e.g. if I just gave an analysis/rewrite and you haven't replied since, use my response; if you just pasted a revised version, use yours instead.
-3. If neither is clearly the intended source, ask which content to draft rather than guessing.
-
-Apply the [Story Writing Conventions](../../docs/story-conventions.md) when assembling the content (e.g. make sure acceptance criteria are included in the description) — but never invent details the source didn't provide; if a convention can't be satisfied from what's there, flag the gap in your reply instead of fabricating content. Per [Code-grounding scope](../../docs/story-conventions.md), keep any Technical Details at the business/data level (external systems, data fetched, mapping to UI elements) — never file paths, function/class names, or other implementation-level references pulled from code.
-
-Any formatting applied to the text (bold section headings, bullet lists, etc.) must use JIRA wiki markup syntax (e.g. `*bold*`, `* item` bullets — not `-`, which JIRA renders as strikethrough), not Markdown — this file's content is meant to transfer straight into a JIRA description later, so it must already be formatted the way JIRA itself renders it.
+## Sources
+1. **The user's input**, the most recent unless they point at something earlier. Explicit text or instructions given with the request win (e.g. "use this version instead: ..."). If it's unclear which content is meant, ask.
+2. **JIRA**, when an issue key is given or already being discussed: summary, description and comments via `get_issue` in [jira_client.py](../../../test%201/jira_client.py). The input may be requirements that aren't in JIRA yet; don't mention a missing key.
+3. **Product**: ALP IL when the user says so or the issue has an ALP IL component (`product_of(issue)` in [products.py](../../../test%201/products.py)); otherwise Bistro Connect (see [Products](../../../CLAUDE.md#products)). For ALP IL, skip the code and the conventions marked *(Bistro Connect only)*.
+4. **Code** (Bistro Connect only): the `trsc-client` and `trsc-gateway` folders, available when [jira-story-tool.code-workspace](../../../jira-story-tool.code-workspace) is open. Use them only to check that the requirement is feasible and to surface a technical limitation or dependency the story doesn't address, per the [Code-grounding scope](../../docs/story-conventions.md). If the workspace isn't open, carry on without it and don't mention it.
+5. **Screenshots** in `test 1/analysis-context/<feature>/current/` (the UI today) and `.../reference/` (the target design), if present; view them. Don't mention it when there are none. For the offer emails (Kompakt, Kompakt Extra, Detail), look at the real emails with [`/emailpreview`](../emailpreview/SKILL.md) instead of waiting for screenshots. For what NLT can return, use [`/nlt`](../nlt/SKILL.md).
+6. **The [story conventions](../../docs/story-conventions.md)**, including the completeness lens: read the file before writing.
 
 ## Procedure
-1. Resolve the source content as above.
-2. **Echo the resolved content in chat first**, rendered as real Markdown (same as everywhere else this project shows JIRA wiki markup) — so the user can see exactly what's about to be saved without opening the file.
-3. Run `/analyse` against this content. Fold a gap it surfaces directly into the content **only when the fix is mechanical/non-judgment** — applying an already-established convention or an existing fallback pattern used elsewhere. Stay conservative here: anything that actually requires a decision (exact wording, event granularity, scope) must NOT be folded in — surface it instead as an explicit open question right below the echoed draft, and don't write it into the file until the user resolves it.
-4. Write the (possibly gap-folded) content to `test 1/drafts/item.md` (fixed filename — this file is reused for whatever story is currently being worked on, not per-issue). Overwrite any existing contents; don't keep a backup copy.
-5. If `item.md` already existed with different content, mention that it was overwritten, in case the user had unfinished edits there.
-6. Register the file via `add_artifact_or_reference` (`type: 'file'`, `isArtifact: true`, pointing at `test 1/drafts/item.md`) so it shows up as an openable link next to the chat input, instead of the user having to find it in Explorer.
-7. Tell the user the file is ready to open/dictate over. Pushing its contents into a JIRA issue's description is a separate, explicit step this skill doesn't do automatically — say so, so they know to ask for that when ready (e.g. "update the issue description with item.md"). That step is `/syncdraft`: `draft_sync.py push drafts/item.md --key <KEY>`.
+1. **Gather** the sources above.
+2. **Write the draft**, following the conventions:
+   - Use only what the sources support; never invent details. A gap goes into the draft only when the fix is mechanical (an established convention or an existing fallback pattern). Anything that needs a decision becomes an open question instead; when you do fold a gap in, say so in the reply.
+   - Keep Technical Details at the business and data level (external systems, data fetched, mapping to UI elements), never file paths, functions or classes from the code.
+   - Write it in JIRA wiki markup (`*Background*` headings, `* item` bullets, not `-`), so it transfers to JIRA as is; in a `.md` file, code blocks are ``` fences (see the conventions).
+   - Keep any `issue:` / `epic:` / `component:` / `points:` lines the user gave. A file draft needs `epic:` and `component:` lines for `/syncdraft create`; if they aren't known, add them as an open question.
+   - Not flagged: missing optional sections (Background, Design, Technical Details), and a first description line that repeats the summary (the user does that on purpose for simple stories).
+3. **List the open questions**, numbered so the user can answer by number: decisions the draft needs, gaps from the completeness lens, and code findings that affect feasibility or reveal a limitation (e.g. "NLT doesn't return this field"). Cite only what was actually found; never a code reference or screenshot observation that wasn't.
+4. **Place it** (next section) and reply.
+
+## Chat or file
+In this order:
+1. **Several stories** → a file, always: a named multi-story file `test 1/drafts/<topic>-stories.md`, one `## Story N — <title>` block per story in the format [`/syncdraft`](../syncdraft/SKILL.md) reads.
+2. **The user asks for a file** → a file.
+3. **A big draft** → a file: more than **8 acceptance criteria** bullets, a description over **40 lines**, or a Technical Details section with a code or data-mapping block.
+4. **Otherwise** → chat only.
+
+Once a story is in a file, later rounds update that file, even if the draft gets smaller. If a chat draft passes the limits while iterating, move it to a file at that point and say so.
+
+**Which file:**
+- A story that already has a draft file (a named `KEY-….md` copy, or a block in a multi-story file) → update that file. If it's synced with JIRA, check it with `/syncdraft` first, since the user also edits stories in JIRA.
+- Otherwise a single story goes to `test 1/drafts/item.md`, reused for whichever story is current. Overwrite it without keeping a backup copy, and say so when it held a different story, in case the user had unfinished edits there.
+
+**In the file**, open questions go in the story's `*Open questions*` list (`- **Q:** …`), the format `/syncdraft` reads.
+
+**Register the file** with `add_artifact_or_reference` (`type: 'file'`, `isArtifact: true`) so it opens from the chat.
+
+## Reply
+- **Chat draft:** the full draft rendered as Markdown, then the numbered open questions.
+- **File draft:** don't repeat the draft in chat. Give a short summary (what the story covers, or what changed this round), the numbered open questions, and the file link. Pushing the file to JIRA is a separate step: `/syncdraft push` (`--key <KEY>` for `item.md`), or `/syncdraft create` for new stories.
+- **Questions only:** just the numbered open questions.
+- Don't end by suggesting other skills; the user knows them.
 
 ## Notes
-- Do not touch `jira_client.py` — this skill doesn't call it.
-- `test 1/drafts/` is gitignored — scratch only.
+- Never writes to JIRA and doesn't change `jira_client.py`; it only reads with `get_issue`.
+- `test 1/drafts/` is gitignored scratch.
