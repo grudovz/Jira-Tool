@@ -20,15 +20,14 @@ description: 'Digest of TRSC comments mentioning the user (literal "[~zgrudov]" 
 - After a successful run (even zero matches), overwrite this file with the current time, so the next run starts from here.
 
 ## Procedure
-1. **Read the state file and compute the since-timestamp** (either the stored `last_run`, or 24 hours ago on first run), then query via the existing `search_issues` function in [jira_client.py](../../../test%201/jira_client.py) — do not modify that file. JQL text search is only an inclusive shortlist; the precise `[~zgrudov]` match happens in Python afterward:
+1. **Read the state file and compute the since-timestamp** (either the stored `last_run`, or 24 hours ago on first run), then query with `search_issues` in [jira_client.py](../../../test%201/jira_client.py). JQL text search is only an inclusive shortlist; the precise `[~zgrudov]` match happens in Python afterward:
    ```
    project = TRSC AND comment ~ "zgrudov" AND updated >= "<since>"
    ```
    Filter results to comments where the literal substring `[~zgrudov]` appears in `comment.body` **and** `comment.created` (parsed via `dateutil.parser.parse`, converted to naive local time) is strictly after the since-timestamp.
 
-   ```powershell
-   cd "test 1"
-   .\.venv\Scripts\python.exe -c "
+   ```
+   python -c "
    import json, os
    from datetime import datetime, timedelta
    from dateutil import parser as dtparser
@@ -70,7 +69,5 @@ description: 'Digest of TRSC comments mentioning the user (literal "[~zgrudov]" 
 
 ## Notes
 - Read-only against JIRA — only ever calls `search_issues`; never updates, comments on, or transitions any issue. Overwriting the local state file is the only side effect.
-- Do not touch `jira_client.py` — only call the existing function.
 - Scoped to TRSC only; mentions are comments-only (not descriptions) — matches this tool's existing scope and how mentions are actually written in this project (see `/comment`'s mention-resolution logic).
-- `fetchmentions_state.json` is gitignored — it's local run state, not project config.
-- If the output is too large to read straight from the terminal, dump it to `test 1/temp/` (gitignored scratch), never the project root or `drafts/`. The state file stays where it is.
+

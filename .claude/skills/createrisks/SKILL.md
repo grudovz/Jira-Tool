@@ -1,6 +1,6 @@
 ---
 name: createrisks
-description: 'Create SAFe risks in JIRA (project LPDA, issue type Risk, component TRS) for epics or PI objectives the user names, in the pattern of the earlier PI risks: "Because <cause>, if <it fails>, we risk <consequence>", Severity, Probability, one "relates to" link to the epic, status Owned and the owner the user names, via risks_helper.py. Use when the user asks to create, raise or draft a risk for an epic or objective, or types /createrisks. Writes the draft to an editable .md file and waits for approval before creating anything.'
+description: 'Create SAFe risks in JIRA (project LPDA, issue type Risk, component TRS) for epics or PI objectives the user names, in the pattern of the earlier PI risks: "Because <cause>, if <it fails>, we risk <consequence>", Severity, Probability, one "relates to" link to the epic, status Owned and the owner the user names. Use when the user asks to create, raise or draft a risk for an epic or objective, or types /createrisks. Writes the draft to an editable .md file and waits for approval before creating anything.'
 argument-hint: '<PI, e.g. 27.1> <epic or objective key> <owner> [what the risk is about] ...'
 ---
 
@@ -27,9 +27,8 @@ argument-hint: '<PI, e.g. 27.1> <epic or objective key> <owner> [what the risk i
 
 ## Procedure
 1. **Look up the epic or objective** (read-only) with [risks_helper.py](../../../test%201/risks_helper.py):
-   ```powershell
-   cd "test 1"
-   .\.venv\Scripts\python.exe risks_helper.py show <KEY> <KEY> ...
+   ```
+   python risks_helper.py show <KEY> <KEY> ...
    ```
    It prints type, status, summary, fix versions, links (with the linked epic) and description. Use it to find the epic of an objective and to ground the risk in what the epic/objective promises
 2. **Write the draft to `test 1/drafts/risks/PI<PI>-risks.md`** and tell the user it is there to edit. If the file exists, read it first (the user may have edited it) and add to it rather than overwriting. One section per risk:
@@ -46,19 +45,19 @@ argument-hint: '<PI, e.g. 27.1> <epic or objective key> <owner> [what the risk i
    ```
    The `## ` heading is the summary, the lines under it are the fields (the first word of Epic and Owner is used: the key, the JIRA user name), and the paragraph is the description, which may wrap over lines. Link the epic with `issue_url(<KEY>)` from jira_client.py, printed by the script, when showing it in chat
 3. **Check the draft** without writing anything:
-   ```powershell
-   .\.venv\Scripts\python.exe risks_helper.py create "drafts/risks/PI<PI>-risks.md" --check
+   ```
+   python risks_helper.py create "drafts/risks/PI<PI>-risks.md" --check
    ```
    Each risk comes back `ok` or `invalid` with the problems (description pattern, severity/probability values, epic key, owner not a JIRA user name). Fix the problems in the file
 4. **Show the draft in chat** as one table — Epic (linked, with its summary), Summary, Owner, Probability, Severity, Description — with the reason for each probability and severity, and anything to decide underneath (an epic that is Done, an existing risk for that epic that might already cover it: search `project = LPDA AND issuetype = Risk AND issue in linkedIssues(<epic>)` and mention them). **Always wait for the user's explicit go-ahead.** Never create in the same turn the draft is first shown. When they come back, re-read the draft file: their edits win over the chat table
 5. **Create**:
-   ```powershell
-   .\.venv\Scripts\python.exe risks_helper.py create "drafts/risks/PI<PI>-risks.md"
+   ```
+   python risks_helper.py create "drafts/risks/PI<PI>-risks.md"
    ```
    Per risk it re-checks the draft, skips a risk whose summary already exists for this PI and epic (`skipped`), otherwise creates it, sets Severity, Probability and the release train, links the epic, moves it to Owned and assigns the owner (`created`). One failure doesn't stop the others (`failed`, with the JIRA error: the risk may exist half-set; check the key in the message or search for it before re-running)
 6. **Report back**: a table of created risks (key linked, epic, owner, probability, severity, summary), then any skipped, invalid or failed ones
 
 ## Notes
-- The writes are `create_issue`, an update of three fields, `create_issue_link`, a transition and an assignment, all inside `risks_helper.py create`; `show` and `create --check` are read-only. Do not touch `jira_client.py`.
+- The writes are `create_issue`, an update of three fields, `create_issue_link`, a transition and an assignment, all inside `risks_helper.py create`; `show` and `create --check` are read-only.
 - No auto-create mode: risks are visible to the whole program, so this always pauses for approval.
 - Never put secrets or internal hosts into a risk.

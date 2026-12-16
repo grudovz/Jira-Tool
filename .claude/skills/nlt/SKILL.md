@@ -1,6 +1,6 @@
 ---
 name: nlt
-description: 'Find out what NLT (the Amadeus Leisure GraphQL API that Bistro Connect gets offers from) can return: whether a field exists, what fields an object (tour operator, accommodation, package offer, ...) or a request has, and what live data actually comes back across tour operators. Also compares that with what the gateway maps today. Signs in headlessly with the credentials in test 1/.env, gets fresh offer IDs itself, and only runs read-only requests. Use when the user asks "is X available in NLT", "what does NLT return for Y", "check this mapping", or types /nlt.'
+description: 'Find out what NLT (the Amadeus Leisure GraphQL API that Bistro Connect gets offers from) can return: whether a field exists, what fields an object (tour operator, accommodation, package offer, ...) or a request has, and what live data actually comes back across tour operators. Also compares that with what the gateway maps today. Only runs read-only requests. Use when the user asks "is X available in NLT", "what does NLT return for Y", "check this mapping", or types /nlt.'
 argument-hint: '[field, object or request to look up] [offer ID, optional]'
 ---
 
@@ -11,8 +11,8 @@ argument-hint: '[field, object or request to look up] [offer ID, optional]'
 - Typically while drafting or reviewing a Bistro Connect story (`/draft`), or when another session has open questions about NLT data.
 
 ## Setup
-- Helper: [nlt_client.mjs](../../../test%201/nlt_client.mjs). Run it with Node and the Windows certificate store: `node --use-system-ca "test 1/nlt_client.mjs" <command>` (Python's `requests` fails on the corporate certificate chain). Unit tests: [nlt_client.test.mjs](../../../test%201/tests/nlt_client.test.mjs), `node --test "test 1/tests/nlt_client.test.mjs"`.
-- Credentials and licence IDs: `NLT_PLAYGROUND_URL`, `NLT_PLAYGROUND_USER`, `NLT_PLAYGROUND_PASSWORD`, `NLT_PRODUCT_LICENSEID`, `NLT_PRODUCT_LICENSEEID` in `test 1/.env`. The helper signs in through the playground's login page (no MFA) and sends both licence headers on every request. No browser needed.
+- Helper: [nlt_client.mjs](../../../test%201/nlt_client.mjs). Run it with Node and the Windows certificate store: `node --use-system-ca "test 1/nlt_client.mjs" <command>` (Python's `requests` fails on the corporate certificate chain).
+- Credentials and licence IDs: the `NLT_*` variables in `test 1/.env`. The helper signs in through the playground's login page (no MFA) and sends both licence headers on every request. No browser needed.
 - Output goes to `test 1/temp/nlt/` (gitignored): the cached schema, `offers.json`, `sample-*.json` and any query files you write.
 
 | Command | What it gives |

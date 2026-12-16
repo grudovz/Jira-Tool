@@ -20,9 +20,8 @@ ALP IL is a separate product with its own release notes run. Its components are 
 
 ## Procedure
 1. **Resolve the fix version and read its dates.** Required — if not given, ask for it. Verify it exists in TRSC's version list before using it (a typo here would otherwise silently fail per-issue later), and read its dates and released flag in the same call:
-   ```powershell
-   cd "test 1"
-   .\.venv\Scripts\python.exe -c "
+   ```
+   python -c "
    from jira_client import jira
    names = [v.name for v in jira.project_versions('TRSC')]
    v = next((v for v in jira.project_versions('TRSC') if v.name == '<FIX_VERSION>'), None)
@@ -40,9 +39,9 @@ ALP IL is a separate product with its own release notes run. Its components are 
    - Explicit range → JQL clause: `status changed to "Done" after "<start> 00:00" AND status changed to "Done" before "<end + 1 day>"`
    - **Both boundaries are day-inclusive, and a bare date does not do that.** In this JIRA, `after "2026-11-09"` excludes the whole of 11-09 and `before "2026-11-09"` also excludes it (verified 2026-11-19: an issue moved to Done on 11-09 at 14:24 was missed by `after "2026-11-09"`, found by `after "2026-11-09 00:00"`). So always write the start as `"<start> 00:00"` and the end as the following day's bare date, otherwise issues moved to Done on the first or last day are silently dropped.
 3. **Resolve product scope** per the block above, producing the `component_clause(...)` for the default or the ALP IL scope.
-4. **Build and run the JQL** via the existing `search_issues` function in [jira_client.py](../../../test%201/jira_client.py) — do not modify that file. Note the fix version being applied is **not** part of this search query — it's what gets written in step 6, not a filter:
-   ```powershell
-   .\.venv\Scripts\python.exe -c "
+4. **Build and run the JQL** with `search_issues` in [jira_client.py](../../../test%201/jira_client.py). Note the fix version being applied is **not** part of this search query — it's what gets written in step 6, not a filter:
+   ```
+   python -c "
    from jira_client import search_issues
    from products import component_clause
    jql = 'project = TRSC AND status changed to \"Done\" after \"<since> 00:00\" AND ' + component_clause('ALP IL', exclude=True)
@@ -58,8 +57,8 @@ ALP IL is a separate product with its own release notes run. Its components are 
    - Flag any matched issue that already carries another version of the same release series (same name apart from the number, e.g. `Bistro Connect release 2` when tagging `release 3`). A release starts on the previous release's release date, so an issue moved to Done on that boundary day can fall in both windows; let the user decide whether it stays in the earlier release only.
    - In the same message, state the closing actions that follow the tagging, so the one go-ahead covers all of them: mark `<FIX_VERSION>` as released, and create `<NEXT_NAME>` starting `<previous release date>` with no release date (step 10/11). If the next name can't be derived (no trailing digits), say so now.
 7. **On confirmation, apply the fix version to each matched issue.** Re-fetch each issue's current `fixVersions` immediately before updating (don't rely on the list from step 4/6, which may be stale) and add the target version alongside whatever is already there — never remove an existing fixVersion:
-   ```powershell
-   .\.venv\Scripts\python.exe -c "
+   ```
+   python -c "
    from jira_client import jira, update_issue
    target = '<FIX_VERSION>'
    for key in [<KEYS>]:
@@ -78,8 +77,8 @@ ALP IL is a separate product with its own release notes run. Its components are 
    **Must pass `fields={'fixVersions': [...]}`, not a bare `fixVersions=[...]` kwarg.** `update_issue`'s `**fields` forwards straight to `Issue.update()`, whose heuristics merge list-valued kwargs into the JIRA "update operations" section (expecting `set`/`add`/`remove` keys) instead of the plain "fields" section — a bare `fixVersions=[...]` list fails with a 400 (`does not support operation 'name'`). Wrapping it in `fields={...}` routes it through the fields section correctly, which is what a plain "set this field's value" update needs.
 8. **Report back**: which issues were updated (with their new fixVersion list), which were already tagged and skipped, and any that failed (with the JIRA error).
 9. **Provide a shareable release notes link.** This JIRA instance is Server/Data Center (Tomcat-hosted), not Cloud — the Cloud-style `/projects/<KEY>/versions/<id>` URL 404s here. The correct page is `ReleaseNote.jspa`, which needs the numeric project id (not the key) and the version id:
-   ```powershell
-   .\.venv\Scripts\python.exe -c "
+   ```
+   python -c "
    from jira_client import jira, JIRA_URL
    project_id = jira.project('TRSC').id
    version_id = next(v.id for v in jira.project_versions('TRSC') if v.name == '<FIX_VERSION>')
@@ -88,8 +87,8 @@ ALP IL is a separate product with its own release notes run. Its components are 
    ```
    Share this link as the final line of the report from step 8 — don't wait for the user to ask for it separately.
 10. **Mark the release as released** (last step of the tagging; covered by the go-ahead from step 6). Skip with a note if every issue failed to tag, or if it is already released. Only `released` is sent, so the dates stay as they are:
-    ```powershell
-    .\.venv\Scripts\python.exe -c "
+    ```
+    python -c "
     from jira_client import jira
     v = next(v for v in jira.project_versions('TRSC') if v.name == '<FIX_VERSION>')
     if v.released:
@@ -100,8 +99,8 @@ ALP IL is a separate product with its own release notes run. Its components are 
     "
     ```
 11. **Create the next release, n+1.** Take the release's name and increment its **last digit group**, whatever comes before it (`Bistro Connect release 3` → `Bistro Connect release 4`, `ALP IL 2.18.4` → `ALP IL 2.18.5`). Start date = the just-released version's `userReleaseDate`, **release date left blank**. The next name is a deliberate guess for names with dotted numbers — always show it in the step 6 message so the user can correct it before anything is written. Only when the name has no trailing digits at all, don't invent one: tell the user and skip. If the next name already exists, skip and say so.
-    ```powershell
-    .\.venv\Scripts\python.exe -c "
+    ```
+    python -c "
     import re
     from datetime import date, timedelta
     from jira_client import jira
@@ -122,7 +121,6 @@ ALP IL is a separate product with its own release notes run. Its components are 
 12. **Report the closing actions**: the release now marked released, and the new release with its name, start date (as shown in JIRA) and blank release date.
 
 ## Notes
-- Read step (`search_issues`) is read-only. The write steps are: `fixVersions` on the matched issues via `update_issue`/`jira.issue` (step 7), marking the release as released (step 10) and creating the next release (step 11) — do not touch `jira_client.py`, only call its existing functions.
+- Read step (`search_issues`) is read-only. The write steps are: `fixVersions` on the matched issues via `update_issue`/`jira.issue` (step 7), marking the release as released (step 10) and creating the next release (step 11).
 - No auto-apply mode — this always pauses for confirmation before writing, since it's a bulk change to shared JIRA state run on a recurring cadence. If that changes later, add an explicit toggle rather than silently skipping confirmation.
-- Companion to `/search` (read-only lookup) — this skill is the bulk-write counterpart, scoped specifically to the recurring release-notes fixVersion tagging workflow rather than general-purpose bulk edits.
-- If the output is too large to read straight from the terminal, dump it to `test 1/temp/` (gitignored scratch), never the project root or `drafts/`.
+

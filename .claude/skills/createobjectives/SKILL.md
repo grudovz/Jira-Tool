@@ -1,6 +1,6 @@
 ---
 name: createobjectives
-description: 'Create the team''s SAFe PI Objectives in JIRA (project LPDA, component TRS) for an upcoming PI from a priority-ordered list of team epics, via objectives_helper.py: one objective per epic (or several for an epic the user splits), linked to it, with fixVersion, Iteration label, Planned Business Value, Target end, Committed/Uncommitted and house-style summary/description. Use when the user shares the epics for the next PI and asks to create objectives, or types /createobjectives. Writes the draft to an editable .md file and waits for approval before creating anything.'
+description: 'Create the team''s SAFe PI Objectives in JIRA (project LPDA, component TRS) for an upcoming PI from a priority-ordered list of team epics: one objective per epic (or several for an epic the user splits), linked to it, with fixVersion, Iteration label, Planned Business Value, Target end, Committed/Uncommitted and house-style summary/description. Use when the user shares the epics for the next PI and asks to create objectives, or types /createobjectives. Writes the draft to an editable .md file and waits for approval before creating anything.'
 argument-hint: '<PI, e.g. 27.1> <epic keys in priority order> [ENV overrides]'
 ---
 
@@ -28,9 +28,8 @@ argument-hint: '<PI, e.g. 27.1> <epic keys in priority order> [ENV overrides]'
 
 ## Procedure
 1. **Plan (read-only)** with [objectives_helper.py](../../../test%201/objectives_helper.py):
-   ```powershell
-   cd "test 1"
-   .\.venv\Scripts\python.exe objectives_helper.py plan --pi <PI> <EPIC-1> <EPIC-2> ...
+   ```
+   python objectives_helper.py plan --pi <PI> <EPIC-1> <EPIC-2> ...
    ```
    It prints JSON: `fix_version_exists`, the PI's `iterations` (sprint, end date) and per entry the epic's summary/description/status, `planned_bv`, `stories_per_iteration`, `stories_in_ip_sprint`, the resulting `iteration` and `target_end`, and any `existing_objectives` (TRS only — other teams link their own objectives to the same epics). A repeated epic key gives one entry per objective, with the story counts of the whole epic, so for a split epic work out each part's iteration from its stories (list them, with their sprints) or ask. More than 10 objectives raises an error: ask the user for the values. Redirect the output to a file under `test 1/temp/` and read it from there if it is long.
 2. **Stop and tell the user** if `fix_version_exists` is false (don't create the version), or if `iterations` is empty or differs from a sprint list they shared (the board names may not follow `<PI>-<N>` yet).
@@ -65,14 +64,14 @@ argument-hint: '<PI, e.g. 27.1> <epic keys in priority order> [ENV overrides]'
    ]}
    ```
 6. **Create**:
-   ```powershell
-   .\.venv\Scripts\python.exe objectives_helper.py create "drafts/objectives/PI<PI>-plan.json"
+   ```
+   python objectives_helper.py create "drafts/objectives/PI<PI>-plan.json"
    ```
    Per entry it re-checks the house style and the commitment value (`invalid` = not created, with the problems), skips epics that already have a TRS objective for this PI (`skipped`; for an epic with several objectives in the plan, only an objective with the same summary counts), otherwise creates the objective and links it to the epic (`created`). One failure doesn't stop the others (`failed`, with the JIRA error).
 7. **Report back**: a table of created objectives (key linked, PBV, Iteration, Commitment, Summary), then any skipped, invalid or failed entries.
 
 ## Notes
-- The only JIRA writes are `create_issue` and `create_issue_link` inside `objectives_helper.py create`; `plan` is read-only. Do not touch `jira_client.py`.
+- The only JIRA writes are `create_issue` and `create_issue_link` inside `objectives_helper.py create`; `plan` is read-only.
 - The iteration rule only holds at planning time: stories that slip or carry over show up in later sprints, so re-running `plan` mid-PI gives later iterations than the labels. Labels keep the original plan and are not moved.
 - No auto-create mode: objectives are shared, visible PI commitments, so this always pauses for approval. If that changes later, add an explicit toggle.
-- The post-demo update (Reviewing → Done / Partially Done, Actual Business Value, System Demos Confluence page) is a separate skill.
+- The post-demo update (Reviewing → Done / Partially Done, Actual Business Value, System Demos Confluence page) is `/systemdemo`.

@@ -1,6 +1,6 @@
 ---
 name: syncdraft
-description: 'Keep a draft file in test 1/drafts (one story, or several as "## Story N — KEY" blocks) and its JIRA stories in sync with draft_sync.py: check what changed in JIRA since the last sync (real description edits with their author, new comments), bring JIRA''s real changes into the file (pull) without disturbing its formatting, send file edits to JIRA (push), or create the stories of a new draft (create). Use when the user asks whether stories changed or got comments, to reflect JIRA changes or answers in a draft file, to update stories in JIRA from a draft file (item.md included), to create drafted stories from a file, or types /syncdraft. Do not write one-off scripts for this.'
+description: 'Keep a draft file in test 1/drafts (one story, or several as "## Story N — KEY" blocks) and its JIRA stories in sync: check what changed in JIRA since the last sync (real description edits with their author, new comments), bring JIRA''s real changes into the file (pull) without disturbing its formatting, send file edits to JIRA (push), or create the stories of a new draft (create). Use when the user asks whether stories changed or got comments, to reflect JIRA changes or answers in a draft file, to update stories in JIRA from a draft file (item.md included), to create drafted stories from a file, or types /syncdraft. Do not write one-off scripts for this.'
 argument-hint: '[draft file, e.g. drafts/some-stories.md or drafts/TRSC-1234-short-title.md]'
 ---
 
@@ -19,9 +19,8 @@ argument-hint: '[draft file, e.g. drafts/some-stories.md or drafts/TRSC-1234-sho
 `pull`, `push` and `create` only show what they would change until `--apply` is added. Run each without it first, show the result, and add `--apply` only after the user's go (step 2). `check` and `ack` never write to JIRA or the draft; they only update the sync record in `drafts/.sync/`.
 
 Run from `test 1`:
-```powershell
-cd "test 1"
-.\.venv\Scripts\python.exe draft_sync.py <check|pull|push|create|ack> "drafts/<file>.md" [--key KEY] [--apply] [--force] [--only KEY_OR_NUMBER ...]
+```
+python draft_sync.py <check|pull|push|create|ack> "drafts/<file>.md" [--key KEY] [--apply] [--force] [--only KEY_OR_NUMBER ...]
 ```
 1. **Check** (`check`): per story it says in sync, edited in the file, edited in JIRA, edited in both (conflict), differs (this file was never synced with the story) or not in JIRA yet. It lists the JIRA changes since the last sync with author and time, and new comments, in full (one over 3,000 characters is cut, and the cut is marked). What the JIRA editor changes when someone saves a story (blank lines, spaces before bullets, a code block's language) is ignored; indentation inside a code block still counts, so the diffs show real changes only. The first run on a file records JIRA's text as the baseline and shows existing comments once. State who edited something only from this output: the user's own account also covers pushes made through this tool.
 2. **Report to the user** what changed, what it answers or changes in the stories, and what you propose to edit. Wait for the user's go before changing story text or writing to JIRA.

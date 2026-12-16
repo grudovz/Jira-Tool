@@ -1,6 +1,6 @@
 ---
 name: systemdemo
-description: 'Before and after each SAFe system demo: list the team''s (TRS) PI Objectives that are in status Reviewing on the PI''s "System Demos" Confluence page under the upcoming demo, then after the demo set their Actual Business Value, move them to Done or Partially Done in JIRA and fill the ABV on the page. Via objectives_helper.py and the mcp-gateway Confluence tools. Use when the user asks to add/prepare objectives for the system demo, to close objectives after the demo, or types /systemdemo. Always shows the planned changes and waits for approval before writing to JIRA or Confluence.'
+description: 'Before and after each SAFe system demo: list the team''s (TRS) PI Objectives that are in status Reviewing on the PI''s "System Demos" Confluence page under the upcoming demo, then after the demo set their Actual Business Value, move them to Done or Partially Done in JIRA and fill the ABV on the page. Use when the user asks to add/prepare objectives for the system demo, to close objectives after the demo, or types /systemdemo. Always shows the planned changes and waits for approval before writing to JIRA or Confluence.'
 argument-hint: 'before|after <PI, e.g. 26.4> [page link] [after: <KEY> Done|Partially Done [ABV] ...]'
 ---
 
@@ -37,9 +37,8 @@ Read both from `test 1/.env` (`dotenv_values('.env')` from `python-dotenv`, run 
 
 ## Before the demo
 1. **List the objectives** (read-only):
-   ```powershell
-   cd "test 1"
-   .\.venv\Scripts\python.exe objectives_helper.py reviewing --pi <PI>
+   ```
+   python objectives_helper.py reviewing --pi <PI>
    ```
    Returns each objective (key, summary, labels, `planned_bv`, `line_html`) and `team_item_html` (all lines under a `TRS` item). No objectives → say so and stop.
 2. **Read the page** with the Confluence tool `getConfluenceContent` (mcp-gateway, `cloudId` = the page link's host, e.g. `<site>.atlassian.net`): `contentUrl` = the page link, `content_format: html`, `detail: full`, `draft: true`. Keep the returned `snapshotToken`.
@@ -60,15 +59,14 @@ Read both from `test 1/.env` (`dotenv_values('.env')` from `python-dotenv`, run 
    {"objectives": [{"key": "LPDA-3307", "status": "Done", "actual_bv": 9}]}
    ```
 3. **Update JIRA**:
-   ```powershell
-   .\.venv\Scripts\python.exe objectives_helper.py close "drafts/objectives/PI<PI>-close.json"
+   ```
+   python objectives_helper.py close "drafts/objectives/PI<PI>-close.json"
    ```
    Per entry it sets Actual Business Value, then transitions (`closed`, with `line_html` holding the filled-in page line). It skips objectives no longer in Reviewing (`skipped`) and refuses any status other than Done / Partially Done (`invalid`). One failure doesn't stop the others (`failed`).
 4. **Update the page** for every `closed` entry: read the page (as in Before step 2), find the objective's line inside a `TRS` item (normally in the demo section just held), and `replaceNode` on that line's `<li>` with its `line_html`. Send all edits in one `updateConfluenceContent` call, `versionMessage: "TRS objectives ABV after System Demo <PI>-<N>"`.
 5. **Verify and report**: re-read the page as markdown; report per objective the new status, ABV and page line, plus anything skipped or failed.
 
 ## Notes
-- JIRA writes happen only in `objectives_helper.py close` (Actual Business Value + the Done / Partially Done transition). Do not touch `jira_client.py`.
+- JIRA writes happen only in `objectives_helper.py close` (Actual Business Value + the Done / Partially Done transition).
 - The page is shared with every team in the ART: only ever edit TRS items and lines (or the placeholder when TRS is the first team in a section). Never rewrite the whole body, never touch other teams' content, the top table or Innovation.
 - New lines get the same macro settings as the existing TRS lines (`demo_line` in the helper). The JIRA server name and id the macro needs come from `CONFLUENCE_JIRA_SERVER` / `CONFLUENCE_JIRA_SERVER_ID` in `test 1/.env`. Confluence assigns `macroId` and the local IDs itself.
-- Companion to `/createobjectives`, which creates the objectives at the start of the PI.

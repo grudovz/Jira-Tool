@@ -1,6 +1,6 @@
 ---
 name: search
-description: 'Search for JIRA issues by keyword, assignee, status, and/or sprint, and display matches grouped by status via jira_client.py. Use when the user asks to "fetch"/"list"/"show" multiple issues (e.g. "issues in the current sprint that are on staging", "bugs assigned to X"), or types /search — as opposed to a single known issue key, which is /fetch.'
+description: 'Search for JIRA issues by keyword, assignee, status, and/or sprint, and display matches grouped by status. Use when the user asks to "fetch"/"list"/"show" multiple issues (e.g. "issues in the current sprint that are on staging", "bugs assigned to X"), or types /search — as opposed to a single known issue key, which is /fetch.'
 argument-hint: '[keyword] [assignee] [status] [sprint]'
 ---
 
@@ -17,22 +17,21 @@ argument-hint: '[keyword] [assignee] [status] [sprint]'
    - **Status** — a status word/phrase
    - **Sprint scope** — e.g. "current sprint" / "active sprint"
    All are optional; use only the ones actually given.
-2. **Resolve assignee** (if given) to a JIRA user, the same way `/comment` resolves `@name` mentions:
+2. **Resolve assignee** (if given) to a JIRA user, the same way `/comment` resolves `@name` mentions: check the [Team members](../../../.github/team-members.md) table (`.github/team-members.md`, gitignored) first, and only search for names not listed there:
    ```python
    jira.search_users(user="<name>", includeInactive=False)
    ```
    Exactly one match → use that user's `.name` in the JQL (`assignee = "<name>"`). Zero or multiple matches → don't guess, ask which user was meant.
 3. **Resolve status** (if given) to the raw JIRA status name using the mapping table in [CLAUDE.md](../../../CLAUDE.md) — this is the reverse direction of what `/fetch` does (internal → JIRA, not JIRA → internal). If the given status isn't in that table, don't guess a mapping — ask.
-4. **Build the JQL** and run it via the existing `search_issues` function in [jira_client.py](../../../test%201/jira_client.py) — do not modify that file:
+4. **Build the JQL** and run it with `search_issues` in [jira_client.py](../../../test%201/jira_client.py):
    - Always scope to `project = TRSC` (`DEFAULT_PROJECT`) unless told otherwise
    - Keyword → `text ~ "<keyword>"`
    - Assignee → `assignee = "<resolved username>"`
    - Status → `status = "<raw JIRA status>"`
    - Sprint scope → `sprint in openSprints()`
    - Combine whichever clauses apply with `AND`
-   ```powershell
-   cd "test 1"
-   .\.venv\Scripts\python.exe -c "from jira_client import search_issues; ..."
+   ```
+   python -c "from jira_client import search_issues; ..."
    ```
 5. **Display results grouped by status**, not as one flat list. Group headings follow the row order of the mapping table in [CLAUDE.md](../../../CLAUDE.md) (e.g. "to do" before "blocked" before "in progress" ... "approved") — not JQL/JIRA return order; an unmapped raw status heading sorts after every mapped one. Skip any status heading with zero matches.
    - **Status heading** — the internal status name in quotes, e.g. `"in progress"` (raw JIRA name instead if unmapped), on its own line
@@ -52,5 +51,4 @@ argument-hint: '[keyword] [assignee] [status] [sprint]'
 
 ## Notes
 - Read-only — only ever calls `search_issues` (and `search_users` for assignee resolution); never updates, comments on, or transitions any issue.
-- Do not touch `jira_client.py` or `epic_aliases.py` — only read their existing functions/data.
-- Companion to `/fetch` (full detail for one known key) — the intended flow is `/search` to find candidates, then `/fetch` on specific keys of interest.
+- The intended flow is `/search` to find candidates, then `/fetch` on specific keys.

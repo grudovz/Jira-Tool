@@ -1,6 +1,6 @@
 ---
 name: emailpreview
-description: 'Render the real Bistro Connect offer emails (templates Kompakt, Kompakt Extra, Detail) from staging and open them in the browser, so a story, analysis or prototype about the email templates is based on what the emails actually look like instead of a screenshot. Uses the gateway preview route, which asks the Mail service to render real staging offers; nothing is sent. Use when the user asks to see, check or change an email template, or types /emailpreview; other skills (/draft, /prototype) use it whenever a story touches the email templates.'
+description: 'Render the real Bistro Connect offer emails (templates Kompakt, Kompakt Extra, Detail) from staging and open them in the browser, so a story, analysis or prototype about the email templates is based on what the emails actually look like instead of a screenshot. Nothing is sent. Use when the user asks to see, check or change an email template, or types /emailpreview; other skills (/draft, /prototype) use it whenever a story touches the email templates.'
 argument-hint: '[template: compact | compactextra | detailed] [number of offers or offer IDs]'
 ---
 

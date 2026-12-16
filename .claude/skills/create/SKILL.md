@@ -1,6 +1,6 @@
 ---
 name: create
-description: 'Create a new JIRA issue (story, bug, task) via jira_client.py from the story agreed with the user in chat or in a reviewed draft file, once they say go. A story the user posts goes through /draft first, unless they say to create it as is. Use when the user asks to create, raise or log an issue, says go on a drafted story, or types /create.'
+description: 'Create a new JIRA issue (story, bug, task) from the story agreed with the user in chat or in a reviewed draft file, once they say go. A story the user posts goes through /draft first, unless they say to create it as is. Use when the user asks to create, raise or log an issue, says go on a drafted story, or types /create.'
 argument-hint: '[optional: a ready draft, with any issue:/epic:/component:/points: lines]'
 ---
 
@@ -42,7 +42,7 @@ When the user doesn't name an epic, choose it from the kind of work (the names a
    - `epic_link` — a key like `LPDA-3396` is used as is; a name is looked up in `EPIC_ALIASES` in [epic_aliases.py](../../../test%201/epic_aliases.py) (`resolve_epic_alias("epic: <name>")` does it; the user's "feature" means epic). If the user doesn't name one, use "Default epics" above.
    - `component` — by product (see [Products](../../../CLAUDE.md#products)): Bistro Connect is `Service center`; ALP IL is one of `components_for("ALP IL")` in [products.py](../../../test%201/products.py), so ask which if the user hasn't said. Optional `story_points`. Mail service or email template stories (Kompakt, Kompakt Extra, Detail) also get the `Mail Service` component, because the team maintains the Mail service templates; don't use `LPD:SC:MailService`, `LPD:SC:HTMLMail` or `SC - Print and email templates` for them. `create_issue` takes one component, so add both afterwards with `update_issue(key, fields={"components": [{"name": "Service center"}, {"name": "Mail Service"}]})`.
 2. **State the fields in chat** — summary, type, epic (with key), component, points — then create. Always pass `epic_link` and `component` explicitly: when omitted, `create_issue` falls back to `DEFAULT_EPIC_LINK` and `DEFAULT_COMPONENT` in [jira_client.py](../../../test%201/jira_client.py), which are Bistro Connect's (currently `LPDA-3397` / `Service center`). That is right for a Bistro Connect story and silently wrong for anything else. When the user hasn't named an epic, choose it by "Default epics" above; when they haven't named a component and the story isn't clearly Bistro Connect, ask first.
-3. **Create the issue** with the existing `create_issue` in [jira_client.py](../../../test%201/jira_client.py) — do not modify that file. Write a small temp script with the Write tool (descriptions are multi-line and quote-heavy; `test 1/temp/` is gitignored scratch) and run it from `test 1`:
+3. **Create the issue** with `create_issue` in [jira_client.py](../../../test%201/jira_client.py). Write a small temp script with the Write tool (descriptions are multi-line and quote-heavy; `test 1/temp/` is gitignored scratch) and run it from `test 1`:
    ```python
    import sys
    sys.path.insert(0, ".")
@@ -68,11 +68,10 @@ Tested in version: <version>
 
 <expected result>
 ```
-Current application version: **1.8.8** — the single source of truth. Update it here when the user gives a new current version; never hardcode it elsewhere.
+`Tested in version` is the client version deployed on staging: in `Desktop/projects/BC/trsc.service-center-client`, run `git fetch` and read `version` from `git show origin/staging:package.json`. State it in the read-back, so the user can correct it (e.g. for a bug found in production).
 
 ## Notes
 - Never invent or silently correct field values — surface anything that looks wrong and let the user decide.
 - **Exception**: don't flag the description's first line repeating the summary verbatim. The user does this deliberately for simple stories — it's a known convention, not a duplication artifact.
-- Do not touch `jira_client.py` — only call its existing functions (`create_issue`, `issue_url`).
 - `epic_aliases.py`: edit the `EPIC_ALIASES` dict directly for new epic name → key pairs; `resolve_epic_alias` itself is off-limits.
 - Updating existing stories from a draft file is `/syncdraft`; other description edits are done ad hoc with `update_issue`; `/comment` adds comments.
